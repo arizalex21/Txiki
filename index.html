@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Txiki</title>
-<meta name="description" content="Tomas, pañales y sueño del bebé, compartido entre ama y aita en tiempo real.">
+<meta name="description" content="Tomas, pañales y sueño del bebé, siempre a mano.">
 <meta name="theme-color" content="#2b2350">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -102,13 +102,28 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:28px 0 0}
 <div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="Bienvenida"></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const VERSION='2026.12.17-2';
-const APP_URL='https://arizalex21.github.io/txiki/';
-const fb=initializeApp({apiKey:"AIzaSyDvldTl4FNr8FJVEvjiBJOavWmiKZZfYvw",authDomain:"cine-club-d7e27.firebaseapp.com",projectId:"cine-club-d7e27",storageBucket:"cine-club-d7e27.firebasestorage.app",messagingSenderId:"8457911412",appId:"1:8457911412:web:162f8222298d91500b2521"});
-const auth=getAuth(fb),fs=getFirestore(fb),D=(...p)=>doc(fs,...p),C=(...p)=>collection(fs,...p);
+/* Versión de prueba: todo se guarda solo en este móvil (sin Firebase). */
+const VERSION='2026.12.17-3';
+const APP_URL='https://arizalex21.github.io/Txiki/';
+const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
+const subs=[];
+const doc=(f,...p)=>({path:p.join('/'),id:p[p.length-1],k:'doc'});
+const collection=(f,...p)=>({path:p.join('/'),k:'col'});
+const where=(f,op,v)=>({f,op,v});
+const query=(c,...w)=>({path:c.path,k:'col',w});
+const inCol=(cp,p)=>p.startsWith(cp+'/')&&!p.slice(cp.length+1).includes('/');
+const okW=(q,d)=>(q.w||[]).every(w=>w.op==='>='?d[w.f]>=w.v:w.op==='<'?d[w.f]<w.v:true);
+const cp=x=>JSON.parse(JSON.stringify(x));
+const snapDoc=r=>({exists:()=>r.path in STORE,data:()=>r.path in STORE?cp(STORE[r.path]):undefined,id:r.id,ref:r});
+const snapCol=q=>{const docs=Object.keys(STORE).filter(p=>inCol(q.path,p)&&okW(q,STORE[p])).map(p=>({id:p.split('/').pop(),data:()=>cp(STORE[p]),ref:{path:p,id:p.split('/').pop()}}));return {docs,forEach:f=>docs.forEach(f),size:docs.length}};
+const fire=()=>{persist();setTimeout(()=>subs.slice().forEach(s=>s.cb(s.r.k==='doc'?snapDoc(s.r):snapCol(s.r))),0)};
+const getDoc=async r=>snapDoc(r),getDocs=async q=>snapCol(q);
+const setDoc=async(r,d,o)=>{STORE[r.path]=o&&o.merge?{...(STORE[r.path]||{}),...cp(d)}:cp(d);fire()};
+const updateDoc=async(r,d)=>{if(!(r.path in STORE))throw {code:'not-found'};STORE[r.path]={...STORE[r.path],...cp(d)};fire()};
+const deleteDoc=async r=>{delete STORE[r.path];fire()};
+const onSnapshot=(r,cb)=>{const s={r,cb};subs.push(s);setTimeout(()=>cb(r.k==='doc'?snapDoc(r):snapCol(r)),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}};
+const D=(...p)=>doc(null,...p),C=(...p)=>collection(null,...p);
 
 /* utilidades */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -143,7 +158,7 @@ function age(birth){
 function header(h){$('#top').innerHTML=h}
 function shareBtn(){return `<button class="rbtn" data-shareapp aria-label="Compartir la app"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>`}
 function renderHome(){
-  header(`<div class="in"><span style="flex:1"></span>${shareBtn()}<button class="rbtn" data-intro aria-label="Cómo funciona">?</button></div><div class="hero"><h1>Txiki</h1><p class="sub" style="text-align:center">Tomas, pañales y sueño del bebé, compartido entre los dos en tiempo real.</p></div>`);
+  header(`<div class="in"><span style="flex:1"></span><button class="rbtn" data-intro aria-label="Cómo funciona">?</button></div><div class="hero"><h1>Txiki</h1><p class="sub" style="text-align:center">Tomas, pañales y sueño del bebé, siempre a mano.</p></div>`);
   const tip=!standalone()?`<div class="install"><b>Instálala:</b> ${isIOS()?'toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.':'menú del navegador → <b>Instalar app</b>.'} Después ábrela siempre desde el icono.</div>`:'';
   $('#app').innerHTML=`${tip}
   ${groups.length?`<div class="glist">${groups.map(g=>`<button data-g="${esc(g.id)}"><span class="gico">👶</span><span style="flex:1"><b class="disp" style="font-size:22px">${esc(g.name)}</b></span><span class="mut">›</span></button>`).join('')}</div>`:''}
@@ -151,8 +166,7 @@ function renderHome(){
   <div class="chips" style="margin-top:8px">${['ama','aita','otro'].map(r=>`<button class="fc" data-role="${r}" aria-pressed="${myRole===r}">${r==='otro'?'Otra persona':r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div></section>
   <form class="card" id="fNew"><h3>Empezar con tu bebé</h3><div class="lbl">Nombre del bebé</div><input id="bn" placeholder="Ej: Ane" maxlength="20" required>
   <div class="lbl">Fecha de nacimiento</div><input id="bb" type="date" max="${ymd(new Date(Date.now()+864e5*120))}">
-  <button class="btn" style="width:100%;margin-top:14px">👶 Crear</button><p class="mut" style="margin:8px 0 0">Te daré un código para que tu pareja se una.</p></form>
-  <form class="card" id="fJoin"><h3>Unirme con un código</h3><div class="row" style="margin-top:8px"><input id="gc" placeholder="Código de 6 letras" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em" required><button class="btn" style="flex:0 0 auto">Entrar</button></div><span class="mut" id="jm"></span></form>`;
+  <button class="btn" style="width:100%;margin-top:14px">👶 Crear</button><p class="mut" style="margin:8px 0 0">Versión de prueba: todo se guarda en este móvil. Más adelante podréis compartirlo entre los dos.</p></form>`;
 }
 function getName(){const v=($('#nm')||{}).value;if(v!==undefined){const t=v.trim();if(!t){$('#nm').focus();toast('Pon tu nombre');return null}myName=t;saveMe()}return myName}
 async function createGroup(name,birth){
@@ -164,7 +178,7 @@ async function createGroup(name,birth){
     await setDoc(D('txcodes',code),{g:id,by:me});
     await setDoc(D('users',me,'txgroups',id),{id,name,code});
     location.hash='g-'+id;
-  }catch(e){console.error(e);toast('No se pudo crear. Revisa la conexión o las reglas de Firebase.')}
+  }catch(e){console.error(e);toast('No se pudo crear')}
 }
 async function joinGroup(code){
   if(!getName())return;const jm=$('#jm');jm.textContent='Buscando…';
@@ -209,7 +223,7 @@ function daySummary(off){
 }
 function renderGroup(){
   if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este grupo.</p><button class="ghost" data-forget="${esc(gid)}">Quitar de mi lista</button></div>`;return}
-  header(`<div class="in"><button class="rbtn" data-home aria-label="Volver">‹</button><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth))+' · ':''}${Object.values(members).map(m=>esc(m.name)).join(' y ')}</p>`);
+  header(`<div class="in"><button class="rbtn" data-home aria-label="Volver">‹</button><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth)):''}</p>`);
   const lf=lastOf(e=>e.t==='feed'),ld=lastOf(e=>e.t==='diaper'),rs=running('sleep'),rf=running('feed'),lsEnd=lastOf(e=>e.t==='sleep'&&e.end);
   const lastBreast=lastOf(e=>e.t==='feed'&&e.kind==='breast'),next=lastBreast&&lastBreast.side!=='A'?(lastBreast.side==='I'?'D':'I'):null;
   const S=daySummary(dayOff),dayLab=dayOff===0?'Hoy':dayOff===-1?'Ayer':new Date(dayStart(dayOff)).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'});
@@ -225,8 +239,8 @@ function renderGroup(){
   </div>
   <div class="big"><button class="bf" data-add="feed"><span>🍼</span>Toma</button><button class="bd" data-add="diaper"><span>🧷</span>Pañal</button><button class="bs${rs?' on':''}" data-add="sleep"><span>${rs?'🌞':'😴'}</span>${rs?'Despertar':'Dormir'}</button></div>
   <div class="daynav"><button class="ghost" data-day="-1" aria-label="Día anterior">‹</button><h3 style="text-transform:capitalize">${esc(dayLab)}</h3><button class="ghost" data-day="1" aria-label="Día siguiente" ${dayOff>=0?'disabled':''}>›</button></div>
-  <div class="sum"><div><b>${S.feeds}</b><span>tomas${S.ml?` · ${S.ml} ml de biberón`:''}${S.bmin?` · ${dur(S.bmin)} de pecho`:''}</span></div><div><b>${dur(S.sl)}</b><span>de sueño</span></div><div><b>${S.pis}</b><span>pañales con pis</span></div><div><b>${S.caca}</b><span>pañales con caca</span></div></div>
-  <section class="card" style="padding:6px 14px">${S.L.length?S.L.map(e=>{const x=evTxt(e);return `<button class="ev" data-ed="${e.id}"><span class="t">${hhmm(e.at)}</span><span class="i ${x.c}">${x.i}</span><span class="x"><b>${esc(x.n)}</b>${e.note&&e.t!=='note'?`<span class="mut">${esc(e.note)}</span>`:''}</span>${whoTag(e.by)}</button>`}).join(''):`<p class="empty">Nada apuntado ${dayOff===0?'hoy':'este día'}.</p>`}</section>
+  <div class="sum"><div><b>${S.feeds}</b><span>${S.feeds===1?'toma':'tomas'}${S.ml?` · ${S.ml} ml de biberón`:''}${S.bmin?` · ${dur(S.bmin)} de pecho`:''}</span></div><div><b>${dur(S.sl)}</b><span>de sueño</span></div><div><b>${S.pis}</b><span>${S.pis===1?'pañal':'pañales'} con pis</span></div><div><b>${S.caca}</b><span>${S.caca===1?'pañal':'pañales'} con caca</span></div></div>
+  <section class="card" style="padding:6px 14px">${S.L.length?S.L.map(e=>{const x=evTxt(e);return `<button class="ev" data-ed="${e.id}"><span class="t">${hhmm(e.at)}</span><span class="i ${x.c}">${x.i}</span><span class="x"><b>${esc(x.n)}</b>${e.note&&e.t!=='note'?`<span class="mut">${esc(e.note)}</span>`:''}</span></button>`}).join(''):`<p class="empty">Nada apuntado ${dayOff===0?'hoy':'este día'}.</p>`}</section>
   <button class="ghost" data-add="note" style="width:100%;margin-top:10px">📝 Apuntar una nota (vacuna, peso, cólico…)</button>
   <section class="card"><h3 style="font-size:20px">Sueño · últimos 7 días</h3><div class="bars">${bars.map(b=>`<div><span>${b.h?Math.round(b.h*10)/10:''}</span><i style="height:${b.h/mx*100}%"></i><span>${b.l}</span></div>`).join('')}</div><p class="mut" style="margin:6px 0 0">Horas de sueño apuntadas por día.</p></section>
   <p class="note">Txiki es un diario, no da consejo médico. Si te preocupa algo (que coma o moje muchos menos pañales de lo normal, fiebre, que esté muy decaído), llama a tu pediatra; si es urgente, al 112.</p>`;
@@ -270,14 +284,14 @@ function selVal(attr){const b=$(`[${attr}][aria-pressed="true"]`);return b?b.get
 function groupSheet(){
   const adm=group.by===me,ms=Object.values(members).sort((a,b)=>a.at-b.at);
   openSheet(`<div class="grab"></div><h3>Ajustes</h3>
-  <div class="lbl">Código para tu pareja</div><div class="row"><b class="disp" style="font-size:30px;letter-spacing:.14em;flex:1">${esc(group.code)}</b><button class="ghost" data-invite style="flex:0 0 auto">Enviar invitación</button></div>
   <div class="lbl">Bebé</div><div class="row"><input id="sbn" value="${esc(group.name)}" maxlength="20"><input id="sbb" type="date" value="${esc(group.birth||'')}"></div><button class="ghost" data-savebaby style="width:100%;margin-top:8px">Guardar datos del bebé</button>
-  <div class="lbl">Personas · ${ms.length}</div>${ms.map(m=>`<div class="row" style="align-items:center;padding:6px 0">${whoTag(m.id)}<span style="flex:1">${esc(m.name)}${m.id===me?' (tú)':''} <span class="mut">· ${esc(({'mamá':'ama','papá':'aita',otro:'otra persona'})[m.role]||m.role||'')}</span></span>${adm&&m.id!==me?`<button class="ghost" data-expel="${esc(m.id)}" style="flex:0 0 auto">Quitar</button>`:''}</div>`).join('')}
-  <div style="display:grid;gap:8px;margin-top:16px">${adm?`<button class="ghost" data-delgroup style="color:#c0392b">Borrar todo (para los dos)</button>`:`<button class="ghost" data-leave style="color:#c0392b">Salir</button>`}<button class="ghost" data-close>Cerrar</button></div>`);
+  <div class="lbl">Copia de seguridad</div><p class="mut" style="margin:0 0 6px">Todo se guarda en este móvil. Haz una copia de vez en cuando por si cambias de móvil o borras la app.</p>
+  <div class="row"><button class="ghost" data-export>Guardar copia</button><label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;font-weight:500">Recuperar copia<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+  <div style="display:grid;gap:8px;margin-top:16px"><button class="ghost" data-delgroup style="color:#c0392b">Borrar todos los datos de ${esc(group.name)}</button><button class="ghost" data-close>Cerrar</button></div>`);
 }
 
 /* bienvenida */
-const INTRO=[{i:'👶',h:'Bienvenidos a Txiki',p:'El diario del bebé para los dos: tomas, pañales y sueño, siempre al día en los dos móviles.'},{i:'🍼',h:'Un toque y listo',p:'Botones grandes para usar con una mano a las 3 de la mañana. Cronómetro de pecho y de sueño.'},{i:'🤝',h:'Compartido',p:'Crea el perfil del bebé y pasa el código a tu pareja. Lo que apunta uno lo ve el otro al instante.'}];
+const INTRO=[{i:'👶',h:'Bienvenidos a Txiki',p:'El diario del bebé: tomas, pañales y sueño, siempre a mano.'},{i:'🍼',h:'Un toque y listo',p:'Botones grandes para usar con una mano a las 3 de la mañana. Cronómetro de pecho y de sueño.'},{i:'📊',h:'Todo de un vistazo',p:'Pon el nombre y la fecha de nacimiento del bebé y empieza a apuntar. Más adelante podréis compartirlo entre los dos móviles.'}];
 let isl=0;
 function showIntro(){isl=0;$('#intro').classList.add('on');paintIntro()}
 function paintIntro(){const s=INTRO[isl],last=isl===INTRO.length-1;$('#intro').innerHTML=`<div class="itop"><button class="iskip" data-iend>Saltar</button></div><div class="islide"><div class="iicon">${s.i}</div><h2>${s.h}</h2><p>${s.p}</p></div><div class="ibot"><div class="idots">${INTRO.map((_,i)=>`<i class="${i===isl?'on':''}"></i>`).join('')}</div><button class="btn" data-inext>${last?'Empezar':'Siguiente'}</button></div>`}
@@ -322,14 +336,19 @@ document.addEventListener('click',async ev=>{
     if(d.savesleep)await patchEv(d.savesleep,{at,end:en});else await putEv({id:rid(),t:'sleep',at,end:en,by:me});closeSheet();toast('Sueño apuntado');return}
   if(d.savenote!==undefined){const n=$('#en').value.trim();if(!n)return;const old=evs[d.savenote],at=atFrom($('#et').value,old&&old.at);if(d.savenote)await patchEv(d.savenote,{note:n,at});else await putEv({id:rid(),t:'note',note:n,at,by:me});closeSheet();return}
   if(d.del){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro? Toca otra vez';return}try{await deleteDoc(D('txg',gid,'ev',d.del))}catch(e){toast('No se pudo borrar')}closeSheet();return}
+  if(d.export!==undefined){const txt=JSON.stringify({app:'txiki',v:VERSION,at:new Date().toISOString(),data:STORE});const name=`txiki-copia-${ymd(new Date())}.json`;
+    try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Txiki'});return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Copia descargada');return}
   if(d.invite!==undefined){shareText(`👶 Únete a ${group.name} en Txiki para apuntar juntos tomas, pañales y sueño. Código: ${group.code}`,appUrl());return}
   if(d.savebaby!==undefined){const n=$('#sbn').value.trim();if(!n)return;try{await updateDoc(D('txg',gid),{name:n,birth:$('#sbb').value||''});await setDoc(D('users',me,'txgroups',gid),{id:gid,name:n,code:group.code});toast('Guardado')}catch(e){toast('No se pudo guardar')}return}
   if(d.expel){try{await deleteDoc(D('txg',gid,'members',d.expel));toast('Quitado')}catch(e){toast('No se pudo')}groupSheet();return}
   if(d.leave!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro?';return}try{await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('users',me,'txgroups',gid))}catch(e){}closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
-  if(d.delgroup!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='Se borra todo para los dos. Toca otra vez';return}
+  if(d.delgroup!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='Se borra todo y no se puede recuperar. Toca otra vez';return}
     try{const evq=await getDocs(C('txg',gid,'ev'));for(const x of evq.docs)await deleteDoc(x.ref);const mq=await getDocs(C('txg',gid,'members'));for(const x of mq.docs)if(x.id!==me)await deleteDoc(x.ref);await deleteDoc(D('txcodes',group.code));await deleteDoc(D('users',me,'txgroups',gid));await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('txg',gid))}catch(e){console.error(e);toast('No se pudo borrar todo')}
     closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
 });
+document.addEventListener('change',async ev=>{if(ev.target.id!=='imp')return;const f=ev.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||j.app!=='txiki'||typeof j.data!=='object')throw 0;STORE=j.data;fire();closeSheet();toast('Copia recuperada');gid=null;stopSubs();const g=Object.keys(STORE).find(p=>/^txg\/[^/]+$/.test(p));if(g){location.hash='g-'+g.split('/')[1];route()}else{location.hash='';route()}}catch(e){toast('Ese archivo no es una copia de Txiki')}});
 document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
   if(f.id==='fNew'){const n=$('#bn').value.trim();if(n)createGroup(n,$('#bb').value)}
   if(f.id==='fJoin'){const c=$('#gc').value.trim().toUpperCase();if(c.length===6)joinGroup(c)}
@@ -362,13 +381,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $('#foot').innerHTML=`Txiki · v${VERSION}`;
 try{if(!localStorage.getItem('tx_intro'))showIntro()}catch(e){}
 renderHome();
-const slow=setTimeout(()=>{if(!me)toast('Está tardando en conectar… revisa la conexión')},9000);
-onAuthStateChanged(auth,async u=>{
-  if(u){clearTimeout(slow);me=u.uid;
-    if(!location.hash){let last=null;try{last=localStorage.getItem('tx_last')}catch(e){}if(last){location.hash='g-'+last;return}}
-    route();}
-});
-signInAnonymously(auth).catch(e=>{console.error(e);toast('No se pudo iniciar sesión ('+(e.code||'error')+')')});
+me='local';
+if(!location.hash){let last=null;try{last=localStorage.getItem('tx_last')}catch(e){}if(!last){const g=Object.keys(STORE).find(p=>/^txg\/[^/]+$/.test(p));if(g)last=g.split('/')[1]}if(last&&STORE['txg/'+last])location.hash='g-'+last;else route()}else route();
 checkUpdate(true);
 </script>
 </body>
