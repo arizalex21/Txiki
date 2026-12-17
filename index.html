@@ -92,6 +92,27 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:28px 0 0}
 .islide{text-align:center;max-width:420px;margin:0 auto;display:grid;gap:14px;justify-items:center}.iicon{font-size:90px}.islide h2{font-size:38px}.islide p{font-size:18px;margin:0;opacity:.95}
 .ibot{display:grid;gap:16px;max-width:420px;width:100%;margin:0 auto}.idots{display:flex;gap:8px;justify-content:center}.idots i{width:9px;height:9px;border-radius:50%;background:#fff5}.idots i.on{background:#fff;width:26px;border-radius:9px}
 .intro .btn{background:#fff;color:#2b2350;width:100%}
+
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.tnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1.5px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tnav button{flex:1;max-width:140px;display:grid;justify-items:center;font-size:12px;font-weight:700;color:var(--mut);min-height:54px;padding:4px 0}
+.tnav button span{font-size:22px;line-height:1.2}.tnav button[aria-current=page]{color:var(--ink);background:var(--soft)}
+.mini4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.mini4 button{background:var(--card);border:1.5px solid var(--line);border-radius:18px;display:grid;justify-items:center;font-size:12px;font-weight:700;min-height:66px;padding:6px 0}
+.mini4 span{font-size:24px;line-height:1.2}
+.pl{margin:6px 0 0;padding:0;list-style:none}.pl li{padding:5px 0}
+.fl{display:grid;gap:4px;font-weight:700;font-size:14px;flex:1 1 120px}
+.chart{width:100%;height:auto;margin-top:4px}.chart .gl{stroke:var(--line);stroke-dasharray:4 4}.chart .lb{font-size:10px;fill:var(--mut)}
+.hrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.hrow .x{width:36px;min-height:36px;color:var(--mut);font-size:20px}
+.aic{font-size:22px}
+.ptab{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.ptab th,.ptab td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--line)}.ptab th{color:var(--mut);font-weight:700}.ptab td:first-child,.ptab th:first-child{text-align:start}
+.gsec{padding:8px 0;border-bottom:1px solid var(--line)}.gsec:last-child{border:0}.gsec b{font-size:17px}.gsec ul{margin:4px 0 0;padding-inline-start:20px}.gsec li{margin:3px 0}
+.tri{display:flex;gap:4px}.tri button{min-height:34px;border-radius:99px;border:1.5px solid var(--line);padding:0 10px;font-size:13px;font-weight:700;background:var(--card)}
+.tri .t-ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}.tri .t-poco[aria-pressed=true]{background:var(--dia);border-color:var(--dia);color:#fff}.tri .t-nada[aria-pressed=true]{background:#c0392b;border-color:#c0392b;color:#fff}
+.pill{background:#c0392b;color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
+details summary{cursor:pointer;padding:6px 0}
+@media print{body.printing>*:not(#sheetbg){display:none!important}body.printing #sheetbg{position:static;background:none;display:block}body.printing .sheet{max-height:none;border-radius:0;box-shadow:none}body.printing .noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -103,7 +124,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:28px 0 0}
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 /* Versión de prueba: todo se guarda solo en este móvil (sin Firebase). */
-const VERSION='2026.12.17-4';
+const VERSION='2026.12.17-5';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
@@ -199,6 +220,8 @@ function openGroup(id){
   const err=e=>{console.error(e);if(e&&e.code==='permission-denied'&&!group){$('#app').innerHTML=`<div class="empty"><p>No tienes acceso a este bebé. Pide el código y únete desde el inicio.</p><button class="ghost" data-forget="${esc(id)}">Quitar de mi lista</button></div>`}else toast('Problema de conexión')};
   unsubs.push(onSnapshot(D('txg',id),s=>{if(!s.exists()){$('#app').innerHTML='<p class="empty">Ya no existe.</p>';return}group=s.data();renderGroup()},err));
   unsubs.push(onSnapshot(C('txg',id,'members'),s=>{members={};s.forEach(d=>{const x=d.data();if(x&&x.id)members[x.id]=x});renderGroup()},err));
+  const sub2=(name,set)=>unsubs.push(onSnapshot(C('txg',id,name),s=>{const o={};s.forEach(d=>{const x=d.data();if(x&&x.id)o[x.id]=x});set(o);renderGroup()},err));
+  sub2('gr',o=>grs=o);sub2('apt',o=>apts=o);sub2('night',o=>nights=o);sub2('shop',o=>{shop=o;if(!Object.keys(o).length&&!STORE['txg/'+id+'/shopinit']){STORE['txg/'+id+'/shopinit']={id:'x'};SHOPDEF.forEach((n,i)=>{const sid='s'+i;STORE['txg/'+id+'/shop/'+sid]={id:sid,n,st:'ok'}});fire()}});
   unsubs.push(onSnapshot(query(C('txg',id,'ev'),where('at','>=',dayStart(-7))),s=>{evs={};s.forEach(d=>{const x=d.data();if(x&&x.id)evs[x.id]=x});dayCache={};renderGroup()},err));
 }
 const EVL=()=>Object.values(evs);
@@ -211,6 +234,9 @@ function evTxt(e){
   if(e.t==='diaper')return {i:e.dt==='caca'?'💩':e.dt==='ambos'?'💧💩':'💧',c:'id',n:'Pañal: '+(e.dt==='ambos'?'pis y caca':e.dt)};
   if(e.t==='sleep')return {i:'😴',c:'is',n:e.end?`Sueño · ${dur(e.end-e.at)}`:'Durmiendo…'};
   if(e.t==='note')return {i:'📝',c:'is',n:e.note};
+  if(e.t==='bath')return {i:'🛁',c:'is',n:'Baño'};
+  if(e.t==='med')return {i:'💊',c:'if',n:`${e.mn||'Medicina'}${e.ds?' · '+e.ds:''}`};
+  if(e.t==='pump')return {i:'🥛',c:'if',n:`Sacaleches ${e.ml||'?'} ml${e.side?' · '+SIDE[e.side]:''}`};
   return {i:'•',c:'',n:''};
 }
 function whoTag(u){const m=members[u]||{};return `<span class="who" style="background:hsl(${hue(u)} 45% 50%)" title="${esc(m.name||'')}">${esc((m.name||'?')[0].toUpperCase())}</span>`}
@@ -219,7 +245,7 @@ function daySummary(off){
   const feeds=L.filter(x=>x.t==='feed'),bf=feeds.filter(x=>x.kind==='breast'),bo=feeds.filter(x=>x.kind==='bottle');
   const sl=EVL().filter(x=>x.t==='sleep').reduce((a,x)=>{const a0=Math.max(x.at,s),a1=Math.min(x.end||Date.now(),e);return a+Math.max(0,a1-a0)},0);
   const di=L.filter(x=>x.t==='diaper');
-  return {L:L.sort((a,b)=>b.at-a.at),feeds:feeds.length,ml:bo.reduce((a,x)=>a+(+x.ml||0),0),bmin:bf.reduce((a,x)=>a+((x.end||Date.now())-x.at),0),sl,pis:di.filter(x=>x.dt!=='caca').length,caca:di.filter(x=>x.dt!=='pis').length,dia:di.length};
+  return {bath:L.filter(x=>x.t==='bath').length,L:L.sort((a,b)=>b.at-a.at),feeds:feeds.length,ml:bo.reduce((a,x)=>a+(+x.ml||0),0),bmin:bf.reduce((a,x)=>a+((x.end||Date.now())-x.at),0),sl,pis:di.filter(x=>x.dt!=='caca').length,caca:di.filter(x=>x.dt!=='pis').length,dia:di.length};
 }
 function renderGroup(){
   if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este grupo.</p><button class="ghost" data-forget="${esc(gid)}">Quitar de mi lista</button></div>`;return}
@@ -229,22 +255,146 @@ function renderGroup(){
   const S=daySummary(dayOff),dayLab=dayOff===0?'Hoy':dayOff===-1?'Ayer':new Date(dayStart(dayOff)).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'});
   const bars=[];for(let i=-6;i<=0;i++){const x=daySummary(i);bars.push({l:'LMXJVSD'[(new Date(dayStart(i)).getDay()+6)%7],h:x.sl/36e5,f:x.feeds})}
   const mx=Math.max(12,...bars.map(b=>b.h));
+  if(ttab!=='hoy'){$('#app').innerHTML=(ttab==='salud'?saludView():ttab==='guia'?guiaView():casaView())+navHtml();return}
+  const P=patterns(),nextAt=P.avg&&lf?lf.at+P.avg:null,A=Object.values(apts).filter(a=>!a.done&&a.d>=ymd(new Date())).sort((a,b)=>a.d.localeCompare(b.d))[0];
+  const dNext=A?Math.round((new Date(A.d+'T12:00')-new Date(ymd(new Date())+'T12:00'))/864e5):99;
   $('#app').innerHTML=`
+  ${A&&dNext<=7?`<button class="note" data-tt="salud" style="display:block;width:100%;text-align:start;margin-top:14px;border:0">${A.ty==='vacuna'?'💉':'🩺'} ${esc(A.txt||'Cita')} · ${dNext===0?'hoy':dNext===1?'mañana':'en '+dNext+' días'}</button>`:''}
   ${group.name==='Bebé'&&!group.birth?`<button class="note" data-gset style="display:block;width:100%;text-align:start;margin-top:14px;border:0">✏️ Toca aquí para poner el nombre y la fecha de nacimiento del bebé.</button>`:''}
   ${rf?`<div class="runbar rf"><span style="font-size:34px">🍼</span><span class="tx"><span>Toma en curso · pecho ${SIDE[rf.side]}</span><b data-live="${rf.at}">${dur(Date.now()-rf.at)}</b></span><button data-stopfeed="${rf.id}">Terminar</button></div>`:''}
   ${rs?`<div class="runbar rs"><span style="font-size:34px">😴</span><span class="tx"><span>Durmiendo desde las ${hhmm(rs.at)}</span><b data-live="${rs.at}">${dur(Date.now()-rs.at)}</b></span><button data-stopsleep="${rs.id}">Despertar</button></div>`:''}
   <div class="stat">
-   <div class="st${rf?' runf':''}"><span class="ic">🍼</span><b data-ago="${lf?lf.at:''}">${lf?ago(lf.at).replace('hace ',''):'—'}</b><span>${lf?'desde la última toma':'sin tomas'}</span>${next?`<span>Toca pecho <b style="display:inline;font-size:14px">${next==='I'?'izquierdo':'derecho'}</b></span>`:''}</div>
+   <div class="st${rf?' runf':''}"><span class="ic">🍼</span><b data-ago="${lf?lf.at:''}">${lf?ago(lf.at).replace('hace ',''):'—'}</b><span>${lf?'desde la última toma':'sin tomas'}</span>${next?`<span>Toca pecho <b style="display:inline;font-size:14px">${next==='I'?'izquierdo':'derecho'}</b></span>`:''}${nextAt&&!rf?`<span>Próxima ≈ <b style="display:inline;font-size:14px">${nextAt<=Date.now()?'ya':hhmm(nextAt)}</b></span>`:''}</div>
    <div class="st"><span class="ic">${ld&&ld.dt==='caca'?'💩':'💧'}</span><b data-ago="${ld?ld.at:''}">${ld?ago(ld.at).replace('hace ',''):'—'}</b><span>${ld?'desde el último pañal':'sin pañales'}</span></div>
    <div class="st${rs?' run':''}"><span class="ic">${rs?'😴':'🌞'}</span><b>${rs?dur(Date.now()-rs.at):lsEnd?ago(lsEnd.end).replace('hace ',''):'—'}</b><span>${rs?'durmiendo':lsEnd?'despierto':'sin sueños apuntados'}</span></div>
   </div>
   <div class="big"><button class="bf" data-add="feed"><span>🍼</span>Toma</button><button class="bd" data-add="diaper"><span>🧷</span>Pañal</button><button class="bs${rs?' on':''}" data-add="sleep"><span>${rs?'🌞':'😴'}</span>${rs?'Despertar':'Dormir'}</button></div>
+  <div class="mini4"><button data-add="bath"><span>🛁</span>Baño</button><button data-add="med"><span>💊</span>Medicina</button><button data-add="pump"><span>🥛</span>Sacaleches</button><button data-add="note"><span>📝</span>Nota</button></div>
   <div class="daynav"><button class="ghost" data-day="-1" aria-label="Día anterior">‹</button><h3 style="text-transform:capitalize">${esc(dayLab)}</h3><button class="ghost" data-day="1" aria-label="Día siguiente" ${dayOff>=0?'disabled':''}>›</button></div>
   <div class="sum"><div><b>${S.feeds}</b><span>${S.feeds===1?'toma':'tomas'}${S.ml?` · ${S.ml} ml de biberón`:''}${S.bmin?` · ${dur(S.bmin)} de pecho`:''}</span></div><div><b>${dur(S.sl)}</b><span>de sueño</span></div><div><b>${S.pis}</b><span>${S.pis===1?'pañal':'pañales'} con pis</span></div><div><b>${S.caca}</b><span>${S.caca===1?'pañal':'pañales'} con caca</span></div></div>
   <section class="card" style="padding:6px 14px">${S.L.length?S.L.map(e=>{const x=evTxt(e);return `<button class="ev" data-ed="${e.id}"><span class="t">${hhmm(e.at)}</span><span class="i ${x.c}">${x.i}</span><span class="x"><b>${esc(x.n)}</b>${e.note&&e.t!=='note'?`<span class="mut">${esc(e.note)}</span>`:''}</span></button>`}).join(''):`<p class="empty">Nada apuntado ${dayOff===0?'hoy':'este día'}.</p>`}</section>
-  <button class="ghost" data-add="note" style="width:100%;margin-top:10px">📝 Apuntar una nota (vacuna, peso, cólico…)</button>
+  ${patternsCard()}
   <section class="card"><h3 style="font-size:20px">Sueño · últimos 7 días</h3><div class="bars">${bars.map(b=>`<div><span>${b.h?Math.round(b.h*10)/10:''}</span><i style="height:${b.h/mx*100}%"></i><span>${b.l}</span></div>`).join('')}</div><p class="mut" style="margin:6px 0 0">Horas de sueño apuntadas por día.</p></section>
-  <p class="note">Txiki es un diario, no da consejo médico. Si te preocupa algo (que coma o moje muchos menos pañales de lo normal, fiebre, que esté muy decaído), llama a tu pediatra; si es urgente, al 112.</p>`;
+  <p class="note">Txiki es un diario, no da consejo médico. Si te preocupa algo (que coma o moje muchos menos pañales de lo normal, fiebre, que esté muy decaído), llama a tu pediatra; si es urgente, al 112.</p>${navHtml()}`;
+}
+/* ---------- pestañas extra ---------- */
+let ttab='hoy',grs={},apts={},nights={},shop={};
+const NAV=[['hoy','🍼','Hoy'],['salud','🩺','Salud'],['guia','📖','Guía'],['casa','🏠','Casa']];
+function navHtml(){return `<nav class="tnav">${NAV.map(([k,i,n])=>`<button data-tt="${k}" ${ttab===k?'aria-current="page"':''}><span>${i}</span>${n}</button>`).join('')}</nav>`}
+const fmtDay=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
+const kg1=v=>(Math.round(v*100)/100).toLocaleString('es-ES');
+
+/* patrones */
+function patterns(){
+  const F=EVL().filter(e=>e.t==='feed'&&e.at>=dayStart(-3)).sort((a,b)=>a.at-b.at);
+  const gaps=[];for(let i=1;i<F.length;i++){const g=F[i].at-F[i-1].at;if(g>=30*60000&&g<=6*36e5)gaps.push(g)}
+  const avg=gaps.length>=3?gaps.reduce((a,b)=>a+b,0)/gaps.length:null;
+  const SL=EVL().filter(e=>e.t==='sleep'&&e.end&&e.at>=dayStart(-3)).sort((a,b)=>(b.end-b.at)-(a.end-a.at)),longest=SL[0]||null;
+  const days=[-3,-2,-1].map(daySummary).filter(x=>x.L.length>=3);
+  const fAvg=days.length?days.reduce((a,x)=>a+x.feeds,0)/days.length:null,sAvg=days.length?days.reduce((a,x)=>a+x.sl,0)/days.length:null;
+  return {avg,longest,fAvg,sAvg,ok:!!(avg||longest||days.length)};
+}
+function patternsCard(){
+  const P=patterns();
+  if(!P.ok)return `<section class="card"><h3 style="font-size:20px">Sus patrones</h3><p class="mut" style="margin:4px 0 0">Con 2 o 3 días apuntando verás aquí cada cuánto pide, su sueño más largo y sus medias.</p></section>`;
+  return `<section class="card"><h3 style="font-size:20px">Sus patrones · últimos 3 días</h3><ul class="pl">
+  ${P.avg?`<li>🍼 Suele pedir <b>cada ${dur(P.avg)}</b></li>`:''}
+  ${P.longest?`<li>😴 Sueño más largo: <b>${dur(P.longest.end-P.longest.at)}</b>, desde las ${hhmm(P.longest.at)}</li>`:''}
+  ${P.fAvg!=null?`<li>📊 De media, <b>${Math.round(P.fAvg*10)/10} tomas</b> y <b>${dur(P.sAvg)}</b> de sueño al día</li>`:''}</ul>
+  <p class="mut" style="margin:4px 0 0">Es lo que muestran tus apuntes, no un horario: los bebés cambian mucho de un día a otro.</p></section>`;
+}
+
+/* salud: peso, talla, citas y resumen */
+function lineChart(pts,fy,col){
+  pts=pts.slice().sort((a,b)=>a.d.localeCompare(b.d));if(pts.length<2)return '<p class="mut" style="margin:4px 0">Con dos medidas o más verás aquí la gráfica.</p>';
+  const t=s=>new Date(s+'T12:00').getTime(),t0=t(pts[0].d),t1=Math.max(t0+864e5,t(pts[pts.length-1].d)),vs=pts.map(x=>x.v);let mn=Math.min(...vs),mx=Math.max(...vs);const pd=(mx-mn)*.15||1;mn-=pd;mx+=pd;
+  const X=d=>30+(t(d)-t0)/(t1-t0)*296,Y=v=>140-(v-mn)/(mx-mn)*120;
+  return `<svg viewBox="0 0 340 165" class="chart" role="img" aria-label="Gráfica"><line x1="30" x2="326" y1="20" y2="20" class="gl"/><line x1="30" x2="326" y1="140" y2="140" class="gl"/><text x="0" y="24" class="lb">${fy(mx-pd)}</text><text x="0" y="136" class="lb">${fy(mn+pd)}</text>
+  <path d="${pts.map((p,i)=>`${i?'L':'M'}${X(p.d).toFixed(1)},${Y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5" fill="${col}"/>`).join('')}
+  <text x="30" y="160" class="lb">${fmtDay(pts[0].d)}</text><text x="326" y="160" class="lb" text-anchor="end">${fmtDay(pts[pts.length-1].d)}</text></svg>`;
+}
+function saludView(){
+  const G=Object.values(grs).sort((a,b)=>b.d.localeCompare(a.d)),A=Object.values(apts).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))),t=ymd(new Date());
+  const up=A.filter(a=>!a.done&&a.d>=t),past=A.filter(a=>a.done||a.d<t).reverse();
+  const inD=d=>{const n=Math.round((new Date(d+'T12:00')-new Date(t+'T12:00'))/864e5);return n===0?'hoy':n===1?'mañana':`en ${n} días`};
+  return `<button class="btn" data-ped style="width:100%;margin-top:14px;background:var(--slp)">🩺 Resumen para el pediatra</button>
+  <section class="card"><h3>Peso y talla</h3>
+  <form id="fGr" style="display:grid;gap:8px;margin-top:8px"><div class="row"><label class="fl">Fecha<input id="gd" type="date" value="${t}" required></label><label class="fl">Peso (kg)<input id="gk" type="number" inputmode="decimal" step="0.01" min="1" max="30" placeholder="Ej: 4,35"></label></div>
+  <div class="row"><label class="fl">Talla (cm)<input id="gc" type="number" inputmode="decimal" step="0.1" min="30" max="120" placeholder="Ej: 54,5"></label><label class="fl">Cabeza (cm, opcional)<input id="gh" type="number" inputmode="decimal" step="0.1" min="25" max="60"></label></div>
+  <button class="ghost" style="min-height:46px">＋ Guardar medida</button></form>
+  ${G.filter(g=>g.kg).length?`<div class="lbl">Peso</div>${lineChart(G.filter(g=>g.kg).map(g=>({d:g.d,v:g.kg})),v=>kg1(v)+' kg','#e07a5f')}`:''}
+  ${G.filter(g=>g.cm).length?`<div class="lbl">Talla</div>${lineChart(G.filter(g=>g.cm).map(g=>({d:g.d,v:g.cm})),v=>Math.round(v*10)/10+' cm','#6c63c9')}`:''}
+  ${G.length?G.map(g=>`<div class="hrow"><span style="flex:1"><b>${fmtDay(g.d)}</b> <span class="mut">${[g.kg?kg1(g.kg)+' kg':'',g.cm?String(g.cm).replace('.',',')+' cm':'',g.hd?'cabeza '+String(g.hd).replace('.',',')+' cm':''].filter(Boolean).join(' · ')}</span></span><button class="x" data-delgr="${g.id}" aria-label="Borrar">×</button></div>`).join(''):''}
+  <p class="mut" style="margin:6px 0 0">Apunta lo que os dan en cada revisión. El percentil te lo dirá tu pediatra.</p></section>
+  <section class="card"><h3>Citas y vacunas</h3>
+  <form id="fAp" style="display:grid;gap:8px;margin-top:8px"><div class="chips">${[['revision','🩺 Revisión'],['vacuna','💉 Vacuna'],['otra','📌 Otra']].map(([k,n],i)=>`<button type="button" class="fc" data-apt="${k}" aria-pressed="${i===0}">${n}</button>`).join('')}</div>
+  <div class="row"><input id="ad" type="date" value="${t}" required><input id="ah" type="time"></div><input id="at" maxlength="80" placeholder="Ej: revisión de los 2 meses · vacunas de los 2 meses">
+  <button class="ghost" style="min-height:46px">＋ Añadir cita</button></form>
+  ${up.length?`<div class="lbl">Próximas</div>${up.map(a=>`<div class="hrow"><span class="aic">${a.ty==='vacuna'?'💉':a.ty==='revision'?'🩺':'📌'}</span><span style="flex:1"><b>${esc(a.txt||({vacuna:'Vacuna',revision:'Revisión',otra:'Cita'})[a.ty])}</b><span class="mut" style="display:block">${fmtDay(a.d)}${a.h?' · '+a.h:''} · ${inD(a.d)}</span></span><button class="ghost" data-aptok="${a.id}" style="flex:0 0 auto;min-height:38px">✓ Hecha</button><button class="x" data-delapt="${a.id}" aria-label="Borrar">×</button></div>`).join('')}`:'<p class="mut">Sin citas próximas.</p>'}
+  ${past.length?`<details><summary class="mut">Pasadas (${past.length})</summary>${past.map(a=>`<div class="hrow"><span class="aic">${a.ty==='vacuna'?'💉':a.ty==='revision'?'🩺':'📌'}</span><span style="flex:1">${esc(a.txt||a.ty)} <span class="mut">· ${fmtDay(a.d)}${a.done?' ✓':''}</span></span><button class="x" data-delapt="${a.id}" aria-label="Borrar">×</button></div>`).join('')}</details>`:''}
+  <p class="mut" style="margin:6px 0 0">El calendario de revisiones y vacunas cambia según la comunidad: apúntalas como te las den en tu centro de salud.</p></section>`;
+}
+function pedSummary(){
+  const rows=[];for(let i=-7;i<=-1;i++){const x=daySummary(i);rows.push({d:new Date(dayStart(i)),x})}
+  const withData=rows.filter(r=>r.x.L.length),n=withData.length||1,av=k=>withData.reduce((a,r)=>a+r.x[k],0)/n;
+  const G=Object.values(grs).sort((a,b)=>b.d.localeCompare(a.d))[0];
+  const meds=EVL().filter(e=>e.t==='med'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at),notes=EVL().filter(e=>e.t==='note'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at);
+  return {rows,withData,av,G,meds,notes};
+}
+function pedSheet(){
+  const P=pedSummary(),nm=group.name;
+  const html=`<div class="grab noprint"></div><div id="pedp"><h3>${esc(nm)} · resumen de 7 días</h3><p class="mut" style="margin:0">${group.birth?esc(age(group.birth))+' · ':''}del ${P.rows[0].d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})} al ${P.rows[6].d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</p>
+  ${P.withData.length?`<div class="sum" style="margin-top:10px"><div><b>${Math.round(P.av('feeds')*10)/10}</b><span>tomas al día</span></div><div><b>${dur(P.av('sl'))}</b><span>de sueño al día</span></div><div><b>${Math.round(P.av('pis')*10)/10}</b><span>pañales con pis al día</span></div><div><b>${Math.round(P.av('caca')*10)/10}</b><span>con caca al día</span></div></div>
+  <table class="ptab"><thead><tr><th>Día</th><th>Tomas</th><th>Bib. ml</th><th>Pecho</th><th>Pis</th><th>Caca</th><th>Sueño</th></tr></thead><tbody>${P.rows.map(r=>`<tr><td>${r.d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})}</td><td>${r.x.L.length?r.x.feeds:'–'}</td><td>${r.x.ml||'–'}</td><td>${r.x.bmin?Math.round(r.x.bmin/60000)+'′':'–'}</td><td>${r.x.L.length?r.x.pis:'–'}</td><td>${r.x.L.length?r.x.caca:'–'}</td><td>${r.x.sl?Math.round(r.x.sl/36e5*10)/10+' h':'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No hay datos de los últimos 7 días.</p>'}
+  ${P.G?`<p><b>Última medida</b> (${fmtDay(P.G.d)}): ${[P.G.kg?kg1(P.G.kg)+' kg':'',P.G.cm?String(P.G.cm).replace('.',',')+' cm':''].filter(Boolean).join(' · ')}</p>`:''}
+  ${P.meds.length?`<p><b>Medicinas</b></p><ul>${P.meds.map(e=>`<li>${new Date(e.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hhmm(e.at)} · ${esc(e.mn||'')}${e.ds?' · '+esc(e.ds):''}</li>`).join('')}</ul>`:''}
+  ${P.notes.length?`<p><b>Notas</b></p><ul>${P.notes.map(e=>`<li>${new Date(e.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} · ${esc(e.note)}</li>`).join('')}</ul>`:''}</div>
+  <div class="row noprint" style="margin-top:12px"><button class="ghost" data-pedshare>↗ Compartir</button><button class="ghost" data-pedprint>🖨 Imprimir o PDF</button></div><button class="ghost noprint" data-close style="width:100%;margin-top:8px">Cerrar</button>`;
+  openSheet(html);
+}
+function pedText(){const P=pedSummary();let t=`${group.name} · resumen de 7 días (Txiki)\n`;if(P.withData.length)t+=`Media: ${Math.round(P.av('feeds')*10)/10} tomas, ${dur(P.av('sl'))} de sueño, ${Math.round(P.av('pis')*10)/10} pañales con pis y ${Math.round(P.av('caca')*10)/10} con caca al día.\n`;P.rows.forEach(r=>{if(r.x.L.length)t+=`${r.d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})}: ${r.x.feeds} tomas${r.x.ml?' ('+r.x.ml+' ml biberón)':''}, ${r.x.pis} pis, ${r.x.caca} caca, ${Math.round(r.x.sl/36e5*10)/10} h sueño\n`});if(P.G)t+=`Última medida ${P.G.d}: ${P.G.kg?P.G.kg+' kg':''} ${P.G.cm?P.G.cm+' cm':''}\n`;P.meds.forEach(e=>t+=`Medicina ${hhmm(e.at)} ${e.mn||''} ${e.ds||''}\n`);P.notes.forEach(e=>t+=`Nota: ${e.note}\n`);return t}
+
+/* guía por edad */
+const GUIA=[
+ {to:14,n:'Primeras 2 semanas',s:['Duermen muchísimo: unas 14–17 h al día, en ratos cortos y sin distinguir día y noche.','Para dormir: boca arriba, en su cuna, sin almohadas, peluches ni mantas sueltas.'],c:['Tomas a demanda, a menudo 8–12 al día.','Es normal que pierdan algo de peso los primeros días y lo recuperen hacia las 2 semanas; lo controla el pediatra.','A partir del 4.º–5.º día suelen mojar 6 pañales o más al día.'],d:['Ve mejor a 20–30 cm: la distancia a tu cara cuando lo coges.','Reconoce vuestra voz y vuestro olor.'],p:['Dormid cuando duerma y aceptad ayuda con casa y comidas.','Si la tristeza o la ansiedad no se van pasadas unas semanas, habladlo con la matrona o el médico.']},
+ {to:42,n:'De 2 a 6 semanas',s:['Sigue durmiendo mucho, todavía sin horarios.','Ayúdale a distinguir: de día luz y ruido normal; de noche penumbra y calma.'],c:['Hacia las 2–3 y las 6 semanas suele haber días que pide mucho más (crisis de crecimiento).'],d:['El llanto suele aumentar hasta las 6 semanas y luego va bajando.','Hacia las 6 semanas llega la primera sonrisa social.','Ratitos boca abajo, despierto y vigilado, para fortalecer cuello y espalda.'],p:['Turnaos por las noches para que los dos podáis dormir un tramo seguido.']},
+ {to:91,n:'De 6 semanas a 3 meses',s:['El sueño se va ordenando poco a poco; algunos hacen un tramo más largo de noche.'],c:['Algunas tomas se espacian, sobre todo de noche.'],d:['Sonríe, hace gorjeos y sigue objetos con la mirada.','Sostiene cada vez mejor la cabeza.','Los cólicos, si los hay, suelen mejorar hacia los 3–4 meses.'],p:['Salid a pasear con él: os viene bien a los tres.']},
+ {to:122,n:'De 3 a 4 meses',s:['Muchos duermen tramos más largos de noche, pero hacia los 4 meses es común que el sueño se altere unas semanas.'],c:['Se distrae más al comer: un sitio tranquilo ayuda.'],d:['Buen control de la cabeza, ríe a carcajadas y se lleva las manos a la boca.','Empieza a agarrar cosas.'],p:['Rutina sencilla antes de dormir (baño, pijama, toma, cuna) ayuda a todos.']},
+ {to:183,n:'De 4 a 6 meses',s:['Suele hacer 3 siestas al día.'],c:['La leche sigue siendo lo principal. Los alimentos suelen empezar hacia los 6 meses, cuando te lo indique tu pediatra.'],d:['Se da la vuelta y coge objetos con las dos manos.','Balbucea y responde a su nombre.'],p:['Revisad la seguridad de casa: pronto se moverá más de lo que pensáis.']},
+ {to:274,n:'De 6 a 9 meses',s:['Suele pasar a 2 siestas.'],c:['Empieza a comer alimentos además de la leche, con texturas que van cambiando según os indiquen.'],d:['Se sienta sin apoyo y empieza a arrastrarse o gatear.','Puede extrañar a quien no conoce: es normal.','Dice «ba-ba», «ma-ma» sin intención todavía.'],p:['Protectores de enchufes y nada pequeño a su alcance.']},
+ {to:365,n:'De 9 a 12 meses',s:['2 siestas y noches más largas, con altibajos.'],c:['Come cada vez más variado y trocitos blandos con los dedos.'],d:['Hace la pinza con los dedos y se pone de pie agarrado.','Entiende el «no» y alguna palabra; puede decir la primera.'],p:['Dejadle explorar con seguridad: aprende tocándolo todo.']},
+ {to:548,n:'De 1 año a 18 meses',s:['Pasa a 1 siesta, normalmente después de comer.'],c:['Come casi de todo, adaptado.'],d:['Empieza a andar; el rango normal es amplio (de los 9 a los 18 meses).','Dice algunas palabras y señala lo que quiere.'],p:['Las rabietas empiezan: calma y límites claros.']},
+ {to:731,n:'De 18 meses a 2 años',s:['1 siesta y unas 11–14 h de sueño al día en total.'],c:['Come solo con cuchara, aunque con lío.'],d:['Corre, sube escaleras agarrado y junta dos palabras hacia los 2 años.'],p:['Rabietas normales: no es una batalla, es que aún no sabe gestionar lo que siente.']}
+];
+let gIdx=null;
+function guiaView(){
+  if(!group.birth)return `<section class="card"><h3>Guía por edad</h3><p>Pon la fecha de nacimiento para ver qué es habitual a su edad.</p><button class="btn" data-gset style="width:100%">✏️ Poner fecha de nacimiento</button></section>`;
+  const days=Math.floor((Date.now()-new Date(group.birth+'T00:00'))/864e5),cur=Math.max(0,GUIA.findIndex(x=>days<x.to)),i=gIdx==null?(cur<0?GUIA.length-1:cur):gIdx,G=GUIA[i];
+  const sec=(t,ic,L)=>`<div class="gsec"><b>${ic} ${t}</b><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  return `<div class="daynav"><button class="ghost" data-gi="-1" ${i<=0?'disabled':''} aria-label="Etapa anterior">‹</button><h3>${esc(G.n)}</h3><button class="ghost" data-gi="1" ${i>=GUIA.length-1?'disabled':''} aria-label="Etapa siguiente">›</button></div>
+  ${i===cur?`<p class="mut" style="text-align:center;margin:4px 0 0">Su etapa ahora (${esc(age(group.birth))})</p>`:`<button class="ghost" data-gi="0" data-now style="width:100%;margin-top:6px">Volver a su etapa</button>`}
+  <section class="card">${sec('Sueño','😴',G.s)}${sec('Comida','🍼',G.c)}${sec('Qué va aprendiendo','🌱',G.d)}${sec('Para vosotros','💛',G.p)}</section>
+  <p class="note">Son rangos orientativos: cada bebé va a su ritmo. Ante cualquier duda, vuestro pediatra o la enfermera de pediatría.</p>`;
+}
+
+/* casa: turnos de noche y lista */
+const SHOPDEF=['Pañales','Toallitas','Crema del culete','Suero fisiológico','Gasas','Jabón de bebé','Bodies','Discos de lactancia','Bolsas para leche materna','Leche de fórmula'];
+function casaView(){
+  const t=new Date();if(t.getHours()<12)t.setDate(t.getDate()-1);const tn=ymd(t),N=nights[tn]||{};
+  const last=[];for(let i=0;i<7;i++){const d=new Date(t);d.setDate(d.getDate()-i);const k=ymd(d);last.push([k,nights[k]||{}])}
+  const cnt={ama:0,aita:0};last.forEach(([k,n])=>{if(n.w==='ama')cnt.ama++;if(n.w==='aita')cnt.aita++;if(n.w==='ambos'){cnt.ama++;cnt.aita++}});
+  const prev=last.slice(1).find(([k,n])=>n.w&&n.w!=='ambos'),sug=prev?(prev[1].w==='ama'?'aita':'ama'):null;
+  const S=Object.values(shop).sort((a,b)=>({nada:0,poco:1,ok:2}[a.st]-{nada:0,poco:1,ok:2}[b.st])||a.n.localeCompare(b.n)),falt=S.filter(x=>x.st!=='ok');
+  return `<section class="card"><h3>Turnos de noche</h3><p class="mut" style="margin:2px 0 0">Noche del ${fmtDay(tn)}${sug&&!N.w?` · le tocaría a <b>${sug==='ama'?'Ama':'Aita'}</b>`:''}</p>
+  <div class="lbl">¿Quién se levanta?</div><div class="chips">${[['ama','Ama'],['aita','Aita'],['ambos','Los dos'],['nadie','Nadie 🎉']].map(([k,n])=>`<button class="fc" data-nw="${k}" aria-pressed="${N.w===k}">${n}</button>`).join('')}</div>
+  <div class="lbl">¿Cuánto habéis dormido? (horas)</div><div class="row"><label class="fl">Ama<input id="nha" type="number" inputmode="decimal" step="0.5" min="0" max="14" value="${N.ha??''}"></label><label class="fl">Aita<input id="nhb" type="number" inputmode="decimal" step="0.5" min="0" max="14" value="${N.hb??''}"></label></div>
+  <button class="ghost" data-nsave style="width:100%;margin-top:8px">Guardar horas</button>
+  <div class="lbl">Últimas 7 noches</div><table class="ptab"><thead><tr><th>Noche</th><th>Se levanta</th><th>Ama</th><th>Aita</th></tr></thead><tbody>${last.map(([k,n])=>`<tr><td>${fmtDay(k)}</td><td>${({ama:'Ama',aita:'Aita',ambos:'Los dos',nadie:'Nadie'})[n.w]||'–'}</td><td>${n.ha!=null?String(n.ha).replace('.',',')+' h':'–'}</td><td>${n.hb!=null?String(n.hb).replace('.',',')+' h':'–'}</td></tr>`).join('')}</tbody></table>
+  <p class="mut" style="margin:6px 0 0">Esta semana: Ama ${cnt.ama} ${cnt.ama===1?'noche':'noches'} · Aita ${cnt.aita} ${cnt.aita===1?'noche':'noches'}.</p></section>
+  <section class="card"><div class="wodh" style="display:flex;align-items:center"><h3 style="flex:1">Lista de cosas</h3>${falt.length?`<span class="pill">${falt.length} por comprar</span>`:''}</div>
+  ${S.map(x=>`<div class="hrow"><span style="flex:1">${esc(x.n)}</span><span class="tri">${[['ok','✓'],['poco','Poco'],['nada','✕']].map(([k,l])=>`<button data-sh="${x.id}|${k}" aria-pressed="${x.st===k}" class="t-${k}">${l}</button>`).join('')}</span><button class="x" data-shdel="${x.id}" aria-label="Quitar">×</button></div>`).join('')}
+  <form id="fSh" class="row" style="margin-top:10px"><input id="shn" placeholder="Añadir (ej: chupetes)" maxlength="40"><button class="ghost" style="flex:0 0 auto">＋</button></form>
+  ${falt.length?`<button class="btn" data-shshare style="width:100%;margin-top:10px">🛒 Compartir lo que falta</button>`:''}</section>`;
 }
 /* hojas para añadir */
 function addSheet(t,e){
@@ -256,6 +406,17 @@ function addSheet(t,e){
     ${!edit?`<button class="btn" data-startsleep style="width:100%;margin-top:10px;background:var(--slp)">😴 Se ha dormido ahora</button><div class="lbl" style="margin-top:16px">O apunta un sueño pasado</div>`:''}
     <div class="row"><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Se durmió</span><input id="es" type="time" value="${e?hhmm(e.at):now}"></label><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Se despertó</span><input id="ee" type="time" value="${e&&e.end?hhmm(e.end):''}"></label></div>
     <button class="ghost" data-savesleep="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar sueño'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
+  if(t==='bath'){openSheet(`<div class="grab"></div><h3>Baño</h3><div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Nota (opcional)</div><input id="en" maxlength="80" value="${esc(e?e.note||'':'')}"><button class="btn" data-savebath="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'🛁 Apuntar baño'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
+  if(t==='med'){const L=EVL().filter(x=>x.t==='med'&&x.at>=Date.now()-36e5*24).sort((a,b)=>b.at-a.at),names=[...new Set(EVL().filter(x=>x.t==='med').sort((a,b)=>b.at-a.at).map(x=>x.mn).filter(Boolean))].slice(0,5);
+    openSheet(`<div class="grab"></div><h3>Medicina</h3>${L.length&&!edit?`<div class="note" style="margin-top:6px"><b>Últimas 24 h:</b> ${L.map(x=>`${esc(x.mn||'')} a las ${hhmm(x.at)} (${ago(x.at)})`).join(' · ')}</div>`:''}
+    <div class="lbl">Qué medicina</div>${names.length&&!edit?`<div class="chips" style="margin-bottom:6px">${names.map(n=>`<button class="fc" data-mname="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}<input id="emn" maxlength="40" value="${esc(e?e.mn||'':'')}" placeholder="Ej: vitamina D">
+    <div class="lbl">Cantidad</div><input id="eds" maxlength="40" value="${esc(e?e.ds||'':'')}" placeholder="Tal como la indicó el pediatra">
+    <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}">
+    <button class="btn" data-savemed="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'💊 Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}
+    <p class="mut" style="margin:8px 0 0">Txiki no calcula dosis: apunta lo que te indicó tu pediatra o el prospecto. Sirve para no repetir una toma sin querer.</p>`);return}
+  if(t==='pump'){openSheet(`<div class="grab"></div><h3>Sacaleches</h3><div class="lbl">Cantidad (ml)</div><div class="chips">${[30,60,90,120,150,200].map(m=>`<button class="fc" data-pml="${m}" aria-pressed="${e&&e.ml===m}">${m}</button>`).join('')}</div><input id="eml" type="number" inputmode="numeric" min="5" max="500" value="${e?e.ml||'':''}" style="margin-top:8px;max-width:160px">
+    <div class="lbl">Pecho</div><div class="opts">${[['I','◀','Izquierdo'],['D','▶','Derecho'],['A','⇆','Los dos']].map(([s2,i,n])=>`<button data-side="${s2}" aria-pressed="${(e?e.side:'A')===s2}"><span>${i}</span>${n}</button>`).join('')}</div>
+    <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><button class="btn" data-savepump="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'🥛 Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
   if(t==='note'){openSheet(`<div class="grab"></div><h3>Nota</h3><div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Qué ha pasado</div><textarea id="en" rows="3" maxlength="200" placeholder="Ej: vacuna de los 2 meses · pesa 5,2 kg · cólico por la tarde">${esc(e?e.note:'')}</textarea><button class="btn" data-savenote="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
   // toma
   const lb=lastOf(x=>x.t==='feed'&&x.kind==='breast'),nx=lb&&lb.side!=='A'?(lb.side==='I'?'D':'I'):'I';
@@ -298,7 +459,7 @@ function showIntro(){isl=0;$('#intro').classList.add('on');paintIntro()}
 function paintIntro(){const s=INTRO[isl],last=isl===INTRO.length-1;$('#intro').innerHTML=`<div class="itop"><button class="iskip" data-iend>Saltar</button></div><div class="islide"><div class="iicon">${s.i}</div><h2>${s.h}</h2><p>${s.p}</p></div><div class="ibot"><div class="idots">${INTRO.map((_,i)=>`<i class="${i===isl?'on':''}"></i>`).join('')}</div><button class="btn" data-inext>${last?'Empezar':'Siguiente'}</button></div>`}
 function endIntro(){$('#intro').classList.remove('on');try{localStorage.setItem('tx_intro','1')}catch(e){}}
 
-async function shareText(text,url){try{if(navigator.share){await navigator.share({title:'Txiki',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(text+' '+url);toast('Copiado')}catch(e){toast('No se pudo compartir')}}
+async function shareText(text,url){try{if(navigator.share){await navigator.share(url?{title:'Txiki',text,url}:{title:'Txiki',text});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url?text+' '+url:text);toast('Copiado')}catch(e){toast('No se pudo compartir')}}
 const appUrl=()=>/github\.io$/.test(location.hostname)?location.origin+location.pathname:APP_URL;
 
 /* eventos */
@@ -306,6 +467,25 @@ document.addEventListener('click',async ev=>{
   if(ev.target.id==='sheetbg'){closeSheet();return}
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.close!==undefined){closeSheet();return}
+  if(d.tt){ttab=d.tt;renderGroup();scrollTo(0,0);return}
+  if(d.savebath!==undefined){const old=evs[d.savebath],p2={at:atFrom($('#et').value,old&&old.at),note:$('#en').value.trim()};if(d.savebath)await patchEv(d.savebath,p2);else await putEv({id:rid(),t:'bath',by:me,...p2});closeSheet();toast('🛁 Baño apuntado');return}
+  if(d.mname){$('#emn').value=d.mname;const prev=EVL().filter(x=>x.t==='med'&&x.mn===d.mname).sort((a,b)=>b.at-a.at)[0];if(prev&&prev.ds)$('#eds').value=prev.ds;return}
+  if(d.savemed!==undefined){const mn=$('#emn').value.trim();if(!mn){toast('Pon qué medicina');return}const old=evs[d.savemed],p2={mn,ds:$('#eds').value.trim(),at:atFrom($('#et').value,old&&old.at)};if(d.savemed)await patchEv(d.savemed,p2);else await putEv({id:rid(),t:'med',by:me,...p2});closeSheet();toast('💊 Apuntado');return}
+  if(d.pml){$$('[data-pml]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#eml').value=d.pml;return}
+  if(d.savepump!==undefined){const ml=parseInt($('#eml').value,10);if(!(ml>0)){toast('Pon los ml');return}const old=evs[d.savepump],p2={ml,side:selVal('data-side')||'A',at:atFrom($('#et').value,old&&old.at)};if(d.savepump)await patchEv(d.savepump,p2);else await putEv({id:rid(),t:'pump',by:me,...p2});closeSheet();toast('🥛 Apuntado');return}
+  if(d.ped!==undefined){pedSheet();return}
+  if(d.pedshare!==undefined){shareText(pedText(),'');return}
+  if(d.pedprint!==undefined){document.body.classList.add('printing');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},50);return}
+  if(d.delgr){await deleteDoc(D('txg',gid,'gr',d.delgr));return}
+  if(d.apt){$$('[data-apt]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(d.aptok){await updateDoc(D('txg',gid,'apt',d.aptok),{done:true});toast('✓ Hecha');return}
+  if(d.delapt){await deleteDoc(D('txg',gid,'apt',d.delapt));return}
+  if(d.gi){if(d.now!==undefined)gIdx=null;else{const days=Math.floor((Date.now()-new Date(group.birth+'T00:00'))/864e5),cur=Math.max(0,GUIA.findIndex(x=>days<x.to));gIdx=Math.min(GUIA.length-1,Math.max(0,(gIdx==null?cur:gIdx)+(+d.gi)))}renderGroup();return}
+  if(d.nw){const t2=new Date();if(t2.getHours()<12)t2.setDate(t2.getDate()-1);const k=ymd(t2);await setDoc(D('txg',gid,'night',k),{...(nights[k]||{}),id:k,w:d.nw});return}
+  if(d.nsave!==undefined){const t2=new Date();if(t2.getHours()<12)t2.setDate(t2.getDate()-1);const k=ymd(t2),num=v=>v===''?null:Math.min(14,Math.max(0,parseFloat(String(v).replace(',','.'))));await setDoc(D('txg',gid,'night',k),{...(nights[k]||{}),id:k,ha:num($('#nha').value),hb:num($('#nhb').value)});toast('Guardado');return}
+  if(d.sh){const [id,st]=d.sh.split('|');await updateDoc(D('txg',gid,'shop',id),{st});return}
+  if(d.shdel){await deleteDoc(D('txg',gid,'shop',d.shdel));return}
+  if(d.shshare){const F=Object.values(shop).filter(x=>x.st!=='ok');shareText('🛒 Falta para '+group.name+':\n'+F.map(x=>'• '+x.n+(x.st==='poco'?' (queda poco)':'')).join('\n'),'');return}
   if(d.inext!==undefined){isl<INTRO.length-1?(isl++,paintIntro()):endIntro();return}
   if(d.iend!==undefined){endIntro();return}
   if(d.intro!==undefined){showIntro();return}
@@ -345,12 +525,15 @@ document.addEventListener('click',async ev=>{
   if(d.expel){try{await deleteDoc(D('txg',gid,'members',d.expel));toast('Quitado')}catch(e){toast('No se pudo')}groupSheet();return}
   if(d.leave!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro?';return}try{await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('users',me,'txgroups',gid))}catch(e){}closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
   if(d.delgroup!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='Se borra todo y no se puede recuperar. Toca otra vez';return}
-    try{const evq=await getDocs(C('txg',gid,'ev'));for(const x of evq.docs)await deleteDoc(x.ref);const mq=await getDocs(C('txg',gid,'members'));for(const x of mq.docs)if(x.id!==me)await deleteDoc(x.ref);await deleteDoc(D('txcodes',group.code));await deleteDoc(D('users',me,'txgroups',gid));await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('txg',gid))}catch(e){console.error(e);toast('No se pudo borrar todo')}
+    try{for(const cn of ['ev','gr','apt','night','shop']){const q2=await getDocs(C('txg',gid,cn));for(const x of q2.docs)await deleteDoc(x.ref)}delete STORE['txg/'+gid+'/shopinit'];const mq=await getDocs(C('txg',gid,'members'));for(const x of mq.docs)if(x.id!==me)await deleteDoc(x.ref);await deleteDoc(D('txcodes',group.code));await deleteDoc(D('users',me,'txgroups',gid));await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('txg',gid))}catch(e){console.error(e);toast('No se pudo borrar todo')}
     closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
 });
 document.addEventListener('change',async ev=>{if(ev.target.id!=='imp')return;const f=ev.target.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());if(!j||j.app!=='txiki'||typeof j.data!=='object')throw 0;STORE=j.data;fire();closeSheet();toast('Copia recuperada');gid=null;stopSubs();const g=Object.keys(STORE).find(p=>/^txg\/[^/]+$/.test(p));if(g){location.hash='g-'+g.split('/')[1];route()}else{location.hash='';route()}}catch(e){toast('Ese archivo no es una copia de Txiki')}});
-document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
+document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target;
+  if(f.id==='fGr'){const n=id=>{const v=parseFloat(String($('#'+id).value).replace(',','.'));return isNaN(v)?null:v};const kg=n('gk'),cm=n('gc'),hd=n('gh');if(kg==null&&cm==null&&hd==null){toast('Pon al menos el peso o la talla');return}const id=rid();await setDoc(D('txg',gid,'gr',id),{id,d:$('#gd').value||ymd(new Date()),kg,cm,hd});toast('Medida guardada');return}
+  if(f.id==='fAp'){const id=rid(),ty=selVal('data-apt')||'revision';await setDoc(D('txg',gid,'apt',id),{id,ty,d:$('#ad').value,h:$('#ah').value||'',txt:$('#at').value.trim(),done:false});toast('Cita añadida');return}
+  if(f.id==='fSh'){const n=$('#shn').value.trim();if(!n)return;const id=rid();await setDoc(D('txg',gid,'shop',id),{id,n,st:'nada'});return}
   if(f.id==='fNew'){const n=$('#bn').value.trim();if(n)createGroup(n,$('#bb').value)}
   if(f.id==='fJoin'){const c=$('#gc').value.trim().toUpperCase();if(c.length===6)joinGroup(c)}
 });
@@ -359,7 +542,7 @@ async function loadDay(off){/* los últimos 7 días ya están en vivo; los anter
   try{const q=await getDocs(query(C('txg',gid,'ev'),where('at','>=',s),where('at','<',e)));q.forEach(d=>{const x=d.data();if(x&&x.id)evs[x.id]=x});dayCache[off]=1;renderGroup()}catch(e){}
 }
 /* refresco de los contadores cada 30 s */
-setInterval(()=>{if(gid&&group&&!$('#sheetbg.on'))renderGroup()},30000);
+setInterval(()=>{if(gid&&group&&ttab==='hoy'&&!$('#sheetbg.on'))renderGroup()},30000);
 
 /* rutas */
 function route(){
