@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Txiki</title>
+<meta name="description" content="Tomas, pañales y sueño del bebé, compartido entre mamá y papá en tiempo real.">
+<meta name="theme-color" content="#2b2350">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Txiki">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-512.png?v=1">
+<link rel="icon" type="image/png" href="icon-512.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#14112a);--ink:light-dark(#2b2350,#efeaff);--mut:light-dark(#7a7194,#a8a0c8);--card:light-dark(#fff,#1f1a3d);--line:light-dark(#ece4da,#332c5c);--acc:light-dark(#e07a5f,#f29e85);--feed:#e07a5f;--dia:#d4a017;--slp:#6c63c9;--ok:#3a9d6c;--soft:light-dark(#fdeee8,#3a2430)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.disp{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font-size:16px;width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);min-height:48px}
+.btn{background:var(--acc);color:#fff;font-weight:700;padding:0 20px;min-height:50px}
+.ghost{border:1.5px solid var(--line);padding:0 16px;font-weight:500;background:var(--card)}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.top{background:linear-gradient(160deg,#2b2350 0%,#4b3f8c 60%,#8a7fd6 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 18px;border-radius:0 0 28px 28px;position:relative}
+.top .in{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.top h1{font-size:34px;flex:1}
+.top .sub{max-width:620px;margin:2px auto 0;opacity:.9;font-size:15px}
+.rbtn{width:42px;height:42px;min-height:42px;border-radius:50%;background:#fff2;color:#fff;display:grid;place-items:center;font-size:19px;font-weight:700}
+.hero{text-align:center;padding:26px 0 8px}.hero h1{font-size:60px;letter-spacing:.02em}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:16px;margin-top:14px}
+.card h3{font-size:24px}
+.lbl{font-weight:700;font-size:14px;margin:12px 0 6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.fc{min-height:42px;border-radius:99px;padding:0 15px;border:1.5px solid var(--line);background:var(--card);font-weight:500}
+.fc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}.row>.who{flex:0 0 28px}
+.install{background:var(--soft);border:1.5px dashed var(--acc);border-radius:18px;padding:12px 14px;margin-top:14px;font-size:15px}
+.glist button{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:10px;text-align:start}
+.gico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--soft);flex:none}
+
+/* estado */
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.st{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px 10px;text-align:center}
+.st .ic{font-size:26px;line-height:1.2}.st b{display:block;font-family:"Baloo 2",sans-serif;font-size:22px;line-height:1.1}.st span{font-size:12px;color:var(--mut);display:block}
+.st.run{border-color:var(--slp);background:light-dark(#efedff,#2a2552)}
+.st.runf{border-color:var(--feed);background:var(--soft)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.big button{display:grid;place-items:center;gap:2px;min-height:118px;border-radius:24px;color:#fff;font-weight:700;font-size:17px;box-shadow:0 8px 20px #0002}
+.big button span{font-size:44px;line-height:1}
+.bf{background:linear-gradient(160deg,#e07a5f,#f2a65a)}.bd{background:linear-gradient(160deg,#c98d00,#ecc94b)}.bs{background:linear-gradient(160deg,#4b3f8c,#8a7fd6)}
+.bs.on{background:linear-gradient(160deg,#ffb347,#ffcc33);color:#3a2a00}
+.runbar{display:flex;align-items:center;gap:12px;border-radius:20px;padding:12px 14px;margin-top:14px;color:#fff}
+.runbar .tx{display:grid}.runbar b{font-family:"Baloo 2",sans-serif;font-size:30px;line-height:1}.runbar .tx{flex:1}.runbar button{background:#fff;color:#2b2350;font-weight:700;padding:0 16px}
+.rf{background:linear-gradient(120deg,#e07a5f,#f2a65a)}.rs{background:linear-gradient(120deg,#4b3f8c,#8a7fd6)}
+.daynav{display:flex;align-items:center;gap:8px;margin-top:18px}.daynav h3{flex:1;text-align:center;font-size:22px}.daynav button{width:46px;padding:0;font-size:22px}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.sum div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px}
+.sum b{font-family:"Baloo 2",sans-serif;font-size:24px;display:block;line-height:1.1}.sum span{font-size:13px;color:var(--mut)}
+.ev{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);width:100%;text-align:start;border-radius:0;min-height:56px}
+.ev:last-child{border-bottom:0}
+.ev .t{font-weight:700;min-width:48px}.ev .i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.ev .x{flex:1}.ev .x b{display:block}.ev .who{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.if{background:var(--soft)}.id{background:light-dark(#fdf3d0,#3a3010)}.is{background:light-dark(#efedff,#2a2552)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:100%}
+.bars i{display:block;width:70%;border-radius:6px 6px 0 0;background:var(--slp)}.bars span{font-size:11px;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:20px 8px}
+.note{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin:28px 0 0}
+.sheetbg{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:40}
+.sheetbg.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+.sheet h3{font-size:28px}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts button{min-height:86px;border-radius:20px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;gap:0;font-weight:700}
+.opts button span{font-size:32px;line-height:1}
+.opts button[aria-pressed=true]{border-color:var(--acc);background:var(--soft)}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:65;background:var(--acc);color:#fff;font-weight:700;border-radius:99px;padding:0 18px;box-shadow:0 6px 20px #0005}
+.intro{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;justify-content:space-between;color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#2b2350,#4b3f8c 60%,#e07a5f)}
+.intro.on{display:flex}.itop{display:flex;justify-content:flex-end}.iskip{color:#fffc;font-weight:700}
+.islide{text-align:center;max-width:420px;margin:0 auto;display:grid;gap:14px;justify-items:center}.iicon{font-size:90px}.islide h2{font-size:38px}.islide p{font-size:18px;margin:0;opacity:.95}
+.ibot{display:grid;gap:16px;max-width:420px;width:100%;margin:0 auto}.idots{display:flex;gap:8px;justify-content:center}.idots i{width:9px;height:9px;border-radius:50%;background:#fff5}.idots i.on{background:#fff;width:26px;border-radius:9px}
+.intro .btn{background:#fff;color:#2b2350;width:100%}
+</style>
+</head>
+<body>
+<header id="top" class="top"></header>
+<main class="wrap" id="app"><p class="empty">Cargando…</p></main>
+<footer id="foot"></footer>
+<div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="Bienvenida"></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const VERSION='2026.12.17-1';
+const APP_URL='https://arizalex21.github.io/txiki/';
+const fb=initializeApp({apiKey:"AIzaSyDvldTl4FNr8FJVEvjiBJOavWmiKZZfYvw",authDomain:"cine-club-d7e27.firebaseapp.com",projectId:"cine-club-d7e27",storageBucket:"cine-club-d7e27.firebasestorage.app",messagingSenderId:"8457911412",appId:"1:8457911412:web:162f8222298d91500b2521"});
+const auth=getAuth(fb),fs=getFirestore(fb),D=(...p)=>doc(fs,...p),C=(...p)=>collection(fs,...p);
+
+/* utilidades */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const mkCode=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+const pad=n=>String(n).padStart(2,'0');
+const hhmm=ms=>{const d=new Date(ms);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dayStart=off=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+off);return d.getTime()};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));if(m<60)return `${m} min`;const h=Math.floor(m/60),r=m%60;return `${h} h${r?' '+r+' min':''}`};
+const ago=ms=>{const m=Math.round((Date.now()-ms)/60000);if(m<1)return 'ahora';return 'hace '+dur(m*60000)};
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+function openSheet(h){$('#sheet').innerHTML=h;$('#sheetbg').classList.add('on');document.body.style.overflow='hidden'}
+function closeSheet(){$('#sheetbg').classList.remove('on');document.body.style.overflow=''}
+const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
+let me=null,myName='',myRole='mamá',groups=[],gid=null,group=null,members={},evs={},unsubs=[],dayOff=0,dayCache={};
+try{myName=localStorage.getItem('tx_name')||'';myRole=localStorage.getItem('tx_role')||'mamá'}catch(e){}
+const saveMe=()=>{try{localStorage.setItem('tx_name',myName);localStorage.setItem('tx_role',myRole)}catch(e){}};
+
+/* edad del bebé */
+function age(birth){
+  if(!birth)return '';const b=new Date(birth+'T00:00'),d=Math.floor((Date.now()-b)/864e5);
+  if(d<0)return 'aún por nacer';if(d<14)return d===1?'1 día':d+' días';if(d<60)return `${Math.floor(d/7)} semanas`;
+  const m=Math.floor(d/30.44);return m<24?`${m} meses`:`${Math.floor(m/12)} años`;
+}
+
+/* ---------- inicio ---------- */
+function header(h){$('#top').innerHTML=h}
+function shareBtn(){return `<button class="rbtn" data-shareapp aria-label="Compartir la app"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>`}
+function renderHome(){
+  header(`<div class="in"><span style="flex:1"></span>${shareBtn()}<button class="rbtn" data-intro aria-label="Cómo funciona">?</button></div><div class="hero"><h1>Txiki</h1><p class="sub" style="text-align:center">Tomas, pañales y sueño del bebé, compartido entre los dos en tiempo real.</p></div>`);
+  const tip=!standalone()?`<div class="install"><b>Instálala:</b> ${isIOS()?'toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.':'menú del navegador → <b>Instalar app</b>.'} Después ábrela siempre desde el icono.</div>`:'';
+  $('#app').innerHTML=`${tip}
+  ${groups.length?`<div class="glist">${groups.map(g=>`<button data-g="${esc(g.id)}"><span class="gico">👶</span><span style="flex:1"><b class="disp" style="font-size:22px">${esc(g.name)}</b></span><span class="mut">›</span></button>`).join('')}</div>`:''}
+  <section class="card"><h3>¿Quién eres?</h3><div class="row" style="margin-top:8px"><input id="nm" placeholder="Tu nombre" maxlength="20" value="${esc(myName)}"></div>
+  <div class="chips" style="margin-top:8px">${['mamá','papá','otro'].map(r=>`<button class="fc" data-role="${r}" aria-pressed="${myRole===r}">${r==='otro'?'Otra persona':r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div></section>
+  <form class="card" id="fNew"><h3>Empezar con tu bebé</h3><div class="lbl">Nombre del bebé</div><input id="bn" placeholder="Ej: Ane" maxlength="20" required>
+  <div class="lbl">Fecha de nacimiento</div><input id="bb" type="date" max="${ymd(new Date(Date.now()+864e5*120))}">
+  <button class="btn" style="width:100%;margin-top:14px">👶 Crear</button><p class="mut" style="margin:8px 0 0">Te daré un código para que tu pareja se una.</p></form>
+  <form class="card" id="fJoin"><h3>Unirme con un código</h3><div class="row" style="margin-top:8px"><input id="gc" placeholder="Código de 6 letras" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em" required><button class="btn" style="flex:0 0 auto">Entrar</button></div><span class="mut" id="jm"></span></form>`;
+}
+function getName(){const v=($('#nm')||{}).value;if(v!==undefined){const t=v.trim();if(!t){$('#nm').focus();toast('Pon tu nombre');return null}myName=t;saveMe()}return myName}
+async function createGroup(name,birth){
+  if(!getName())return;const id=rid();let code=mkCode();
+  try{
+    for(let i=0;i<5;i++){const s=await getDoc(D('txcodes',code));if(!s.exists())break;code=mkCode()}
+    await setDoc(D('txg',id),{id,name,birth:birth||'',code,by:me,at:Date.now()});
+    await setDoc(D('txg',id,'members',me),{id:me,name:myName,role:myRole,at:Date.now()});
+    await setDoc(D('txcodes',code),{g:id,by:me});
+    await setDoc(D('users',me,'txgroups',id),{id,name,code});
+    location.hash='g-'+id;
+  }catch(e){console.error(e);toast('No se pudo crear. Revisa la conexión o las reglas de Firebase.')}
+}
+async function joinGroup(code){
+  if(!getName())return;const jm=$('#jm');jm.textContent='Buscando…';
+  try{
+    const c=await getDoc(D('txcodes',code));if(!c.exists()){jm.textContent='No hay ningún bebé con ese código.';return}
+    const g=c.data().g;await setDoc(D('txg',g,'members',me),{id:me,name:myName,role:myRole,at:Date.now()},{merge:true});
+    const gd=(await getDoc(D('txg',g))).data();await setDoc(D('users',me,'txgroups',g),{id:g,name:gd.name,code:gd.code});
+    location.hash='g-'+g;
+  }catch(e){console.error(e);jm.textContent='No se pudo entrar. Prueba otra vez.'}
+}
+
+/* ---------- bebé ---------- */
+function stopSubs(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
+function openGroup(id){
+  if(gid===id){renderGroup();return}
+  stopSubs();gid=id;group=null;members={};evs={};dayOff=0;dayCache={};
+  header(`<div class="in"><button class="rbtn" data-home aria-label="Volver">‹</button><h1>…</h1></div>`);$('#app').innerHTML='<p class="empty">Cargando…</p>';
+  const err=e=>{console.error(e);if(e&&e.code==='permission-denied'&&!group){$('#app').innerHTML=`<div class="empty"><p>No tienes acceso a este bebé. Pide el código y únete desde el inicio.</p><button class="ghost" data-forget="${esc(id)}">Quitar de mi lista</button></div>`}else toast('Problema de conexión')};
+  unsubs.push(onSnapshot(D('txg',id),s=>{if(!s.exists()){$('#app').innerHTML='<p class="empty">Ya no existe.</p>';return}group=s.data();renderGroup()},err));
+  unsubs.push(onSnapshot(C('txg',id,'members'),s=>{members={};s.forEach(d=>{const x=d.data();if(x&&x.id)members[x.id]=x});renderGroup()},err));
+  unsubs.push(onSnapshot(query(C('txg',id,'ev'),where('at','>=',dayStart(-7))),s=>{evs={};s.forEach(d=>{const x=d.data();if(x&&x.id)evs[x.id]=x});dayCache={};renderGroup()},err));
+}
+const EVL=()=>Object.values(evs);
+const lastOf=(f)=>EVL().filter(f).sort((a,b)=>b.at-a.at)[0];
+const running=t=>EVL().find(e=>e.t===t&&!e.end&&(t==='sleep'||e.kind==='breast'));
+const SIDE={I:'izquierdo',D:'derecho',A:'los dos'};
+function feedTxt(e){return e.kind==='bottle'?`Biberón ${e.ml||'?'} ml${e.milk?' · '+e.milk:''}`:`Pecho ${SIDE[e.side]||''}${e.end?' · '+dur(e.end-e.at):''}`}
+function evTxt(e){
+  if(e.t==='feed')return {i:'🍼',c:'if',n:feedTxt(e)};
+  if(e.t==='diaper')return {i:e.dt==='caca'?'💩':e.dt==='ambos'?'💧💩':'💧',c:'id',n:'Pañal: '+(e.dt==='ambos'?'pis y caca':e.dt)};
+  if(e.t==='sleep')return {i:'😴',c:'is',n:e.end?`Sueño · ${dur(e.end-e.at)}`:'Durmiendo…'};
+  if(e.t==='note')return {i:'📝',c:'is',n:e.note};
+  return {i:'•',c:'',n:''};
+}
+function whoTag(u){const m=members[u]||{};return `<span class="who" style="background:hsl(${hue(u)} 45% 50%)" title="${esc(m.name||'')}">${esc((m.name||'?')[0].toUpperCase())}</span>`}
+function daySummary(off){
+  const s=dayStart(off),e=dayStart(off+1),L=EVL().filter(x=>x.at>=s&&x.at<e);
+  const feeds=L.filter(x=>x.t==='feed'),bf=feeds.filter(x=>x.kind==='breast'),bo=feeds.filter(x=>x.kind==='bottle');
+  const sl=EVL().filter(x=>x.t==='sleep').reduce((a,x)=>{const a0=Math.max(x.at,s),a1=Math.min(x.end||Date.now(),e);return a+Math.max(0,a1-a0)},0);
+  const di=L.filter(x=>x.t==='diaper');
+  return {L:L.sort((a,b)=>b.at-a.at),feeds:feeds.length,ml:bo.reduce((a,x)=>a+(+x.ml||0),0),bmin:bf.reduce((a,x)=>a+((x.end||Date.now())-x.at),0),sl,pis:di.filter(x=>x.dt!=='caca').length,caca:di.filter(x=>x.dt!=='pis').length,dia:di.length};
+}
+function renderGroup(){
+  if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este grupo.</p><button class="ghost" data-forget="${esc(gid)}">Quitar de mi lista</button></div>`;return}
+  header(`<div class="in"><button class="rbtn" data-home aria-label="Volver">‹</button><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth))+' · ':''}${Object.values(members).map(m=>esc(m.name)).join(' y ')}</p>`);
+  const lf=lastOf(e=>e.t==='feed'),ld=lastOf(e=>e.t==='diaper'),rs=running('sleep'),rf=running('feed'),lsEnd=lastOf(e=>e.t==='sleep'&&e.end);
+  const lastBreast=lastOf(e=>e.t==='feed'&&e.kind==='breast'),next=lastBreast&&lastBreast.side!=='A'?(lastBreast.side==='I'?'D':'I'):null;
+  const S=daySummary(dayOff),dayLab=dayOff===0?'Hoy':dayOff===-1?'Ayer':new Date(dayStart(dayOff)).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'});
+  const bars=[];for(let i=-6;i<=0;i++){const x=daySummary(i);bars.push({l:'LMXJVSD'[(new Date(dayStart(i)).getDay()+6)%7],h:x.sl/36e5,f:x.feeds})}
+  const mx=Math.max(12,...bars.map(b=>b.h));
+  $('#app').innerHTML=`
+  ${rf?`<div class="runbar rf"><span style="font-size:34px">🍼</span><span class="tx"><span>Toma en curso · pecho ${SIDE[rf.side]}</span><b data-live="${rf.at}">${dur(Date.now()-rf.at)}</b></span><button data-stopfeed="${rf.id}">Terminar</button></div>`:''}
+  ${rs?`<div class="runbar rs"><span style="font-size:34px">😴</span><span class="tx"><span>Durmiendo desde las ${hhmm(rs.at)}</span><b data-live="${rs.at}">${dur(Date.now()-rs.at)}</b></span><button data-stopsleep="${rs.id}">Despertar</button></div>`:''}
+  <div class="stat">
+   <div class="st${rf?' runf':''}"><span class="ic">🍼</span><b data-ago="${lf?lf.at:''}">${lf?ago(lf.at).replace('hace ',''):'—'}</b><span>${lf?'desde la última toma':'sin tomas'}</span>${next?`<span>Toca pecho <b style="display:inline;font-size:14px">${next==='I'?'izquierdo':'derecho'}</b></span>`:''}</div>
+   <div class="st"><span class="ic">${ld&&ld.dt==='caca'?'💩':'💧'}</span><b data-ago="${ld?ld.at:''}">${ld?ago(ld.at).replace('hace ',''):'—'}</b><span>${ld?'desde el último pañal':'sin pañales'}</span></div>
+   <div class="st${rs?' run':''}"><span class="ic">${rs?'😴':'🌞'}</span><b>${rs?dur(Date.now()-rs.at):lsEnd?ago(lsEnd.end).replace('hace ',''):'—'}</b><span>${rs?'durmiendo':lsEnd?'despierto':'sin sueños apuntados'}</span></div>
+  </div>
+  <div class="big"><button class="bf" data-add="feed"><span>🍼</span>Toma</button><button class="bd" data-add="diaper"><span>🧷</span>Pañal</button><button class="bs${rs?' on':''}" data-add="sleep"><span>${rs?'🌞':'😴'}</span>${rs?'Despertar':'Dormir'}</button></div>
+  <div class="daynav"><button class="ghost" data-day="-1" aria-label="Día anterior">‹</button><h3 style="text-transform:capitalize">${esc(dayLab)}</h3><button class="ghost" data-day="1" aria-label="Día siguiente" ${dayOff>=0?'disabled':''}>›</button></div>
+  <div class="sum"><div><b>${S.feeds}</b><span>tomas${S.ml?` · ${S.ml} ml de biberón`:''}${S.bmin?` · ${dur(S.bmin)} de pecho`:''}</span></div><div><b>${dur(S.sl)}</b><span>de sueño</span></div><div><b>${S.pis}</b><span>pañales con pis</span></div><div><b>${S.caca}</b><span>pañales con caca</span></div></div>
+  <section class="card" style="padding:6px 14px">${S.L.length?S.L.map(e=>{const x=evTxt(e);return `<button class="ev" data-ed="${e.id}"><span class="t">${hhmm(e.at)}</span><span class="i ${x.c}">${x.i}</span><span class="x"><b>${esc(x.n)}</b>${e.note&&e.t!=='note'?`<span class="mut">${esc(e.note)}</span>`:''}</span>${whoTag(e.by)}</button>`}).join(''):`<p class="empty">Nada apuntado ${dayOff===0?'hoy':'este día'}.</p>`}</section>
+  <button class="ghost" data-add="note" style="width:100%;margin-top:10px">📝 Apuntar una nota (vacuna, peso, cólico…)</button>
+  <section class="card"><h3 style="font-size:20px">Sueño · últimos 7 días</h3><div class="bars">${bars.map(b=>`<div><span>${b.h?Math.round(b.h*10)/10:''}</span><i style="height:${b.h/mx*100}%"></i><span>${b.l}</span></div>`).join('')}</div><p class="mut" style="margin:6px 0 0">Horas de sueño apuntadas por día.</p></section>
+  <p class="note">Txiki es un diario, no da consejo médico. Si te preocupa algo (que coma o moje muchos menos pañales de lo normal, fiebre, que esté muy decaído), llama a tu pediatra; si es urgente, al 112.</p>`;
+}
+/* hojas para añadir */
+function addSheet(t,e){
+  const now=hhmm(Date.now()),edit=!!e;
+  if(t==='diaper'){openSheet(`<div class="grab"></div><h3>${edit?'Editar pañal':'Pañal'}</h3><div class="opts" style="margin-top:10px">${[['pis','💧','Pis'],['caca','💩','Caca'],['ambos','💧💩','Los dos']].map(([k,i,n])=>`<button data-dt="${k}" aria-pressed="${e&&e.dt===k}"><span>${i}</span>${n}</button>`).join('')}</div>
+    <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Nota (opcional)</div><input id="en" maxlength="80" value="${esc(e?e.note||'':'')}" placeholder="Ej: color, irritación…">
+    <button class="btn" data-savedia="${e?e.id:''}" style="width:100%;margin-top:14px;${edit?'':'display:none'}">Guardar</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:'<p class="mut" style="margin:8px 0 0">Toca Pis, Caca o Los dos y se apunta al momento.</p>'}`);return}
+  if(t==='sleep'){openSheet(`<div class="grab"></div><h3>${edit?'Editar sueño':'Sueño'}</h3>
+    ${!edit?`<button class="btn" data-startsleep style="width:100%;margin-top:10px;background:var(--slp)">😴 Se ha dormido ahora</button><div class="lbl" style="margin-top:16px">O apunta un sueño pasado</div>`:''}
+    <div class="row"><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Se durmió</span><input id="es" type="time" value="${e?hhmm(e.at):now}"></label><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Se despertó</span><input id="ee" type="time" value="${e&&e.end?hhmm(e.end):''}"></label></div>
+    <button class="ghost" data-savesleep="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar sueño'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
+  if(t==='note'){openSheet(`<div class="grab"></div><h3>Nota</h3><div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Qué ha pasado</div><textarea id="en" rows="3" maxlength="200" placeholder="Ej: vacuna de los 2 meses · pesa 5,2 kg · cólico por la tarde">${esc(e?e.note:'')}</textarea><button class="btn" data-savenote="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
+  // toma
+  const lb=lastOf(x=>x.t==='feed'&&x.kind==='breast'),nx=lb&&lb.side!=='A'?(lb.side==='I'?'D':'I'):'I';
+  const k=e?e.kind:'breast',lastMl=(lastOf(x=>x.t==='feed'&&x.kind==='bottle')||{}).ml||90;
+  openSheet(`<div class="grab"></div><h3>${edit?'Editar toma':'Toma'}</h3>
+  <div class="chips" style="margin-top:8px"><button class="fc" data-fk="breast" aria-pressed="${k==='breast'}">🤱 Pecho</button><button class="fc" data-fk="bottle" aria-pressed="${k==='bottle'}">🍼 Biberón</button></div>
+  <div id="fbody">${feedBody(k,e,nx,lastMl)}</div>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);
+}
+function feedBody(k,e,nx,lastMl){
+  const now=hhmm(Date.now()),edit=!!e;
+  if(k==='bottle')return `<div class="lbl">Cantidad (ml)</div><div class="chips">${[30,60,90,120,150,180,210,240].map(m=>`<button class="fc" data-ml="${m}" aria-pressed="${(e&&e.ml?e.ml:lastMl)===m}">${m}</button>`).join('')}</div>
+   <input id="eml" type="number" inputmode="numeric" min="5" max="400" value="${e&&e.ml?e.ml:lastMl}" style="margin-top:8px;max-width:160px">
+   <div class="lbl">Leche</div><div class="chips">${['materna','fórmula'].map(m=>`<button class="fc" data-milk="${m}" aria-pressed="${(e&&e.milk||'fórmula')===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>
+   <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><button class="btn" data-savebottle="${e?e.id:''}" style="width:100%;margin-top:14px">${edit?'Guardar':'Apuntar biberón'}</button>`;
+  return `<div class="lbl">Pecho${!edit&&nx?' · te toca el '+(nx==='I'?'izquierdo':'derecho'):''}</div><div class="opts">${[['I','◀','Izquierdo'],['D','▶','Derecho'],['A','⇆','Los dos']].map(([s,i,n])=>`<button data-side="${s}" aria-pressed="${(e?e.side:nx)===s}"><span>${i}</span>${n}</button>`).join('')}</div>
+   ${!edit?`<button class="btn" data-startfeed style="width:100%;margin-top:14px">▶ Empezar ahora (cronómetro)</button><div class="lbl" style="margin-top:16px">O apunta una toma pasada</div>`:''}
+   <div class="row"><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Empezó</span><input id="et" type="time" value="${e?hhmm(e.at):now}"></label><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Minutos</span><input id="emin" type="number" inputmode="numeric" min="1" max="120" value="${e&&e.end?Math.round((e.end-e.at)/60000):''}" placeholder="Ej: 15"></label></div>
+   <button class="ghost" data-savebreast="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar toma'}</button>`;
+}
+/* hora "HH:MM" de hoy (o de ayer si queda en el futuro) */
+function atFrom(t,base){const [h,m]=String(t||'').split(':').map(Number);if(isNaN(h))return Date.now();const d=new Date(base||Date.now());d.setHours(h,m,0,0);let v=d.getTime();if(!base&&v>Date.now()+5*60000)v-=864e5;return v}
+async function putEv(x){try{await setDoc(D('txg',gid,'ev',x.id),x);return true}catch(e){console.error(e);toast('No se pudo guardar');return false}}
+async function patchEv(id,p){try{await updateDoc(D('txg',gid,'ev',id),p)}catch(e){console.error(e);toast('No se pudo guardar')}}
+function selVal(attr){const b=$(`[${attr}][aria-pressed="true"]`);return b?b.getAttribute(attr):null}
+
+/* ajustes */
+function groupSheet(){
+  const adm=group.by===me,ms=Object.values(members).sort((a,b)=>a.at-b.at);
+  openSheet(`<div class="grab"></div><h3>Ajustes</h3>
+  <div class="lbl">Código para tu pareja</div><div class="row"><b class="disp" style="font-size:30px;letter-spacing:.14em;flex:1">${esc(group.code)}</b><button class="ghost" data-invite style="flex:0 0 auto">Enviar invitación</button></div>
+  <div class="lbl">Bebé</div><div class="row"><input id="sbn" value="${esc(group.name)}" maxlength="20"><input id="sbb" type="date" value="${esc(group.birth||'')}"></div><button class="ghost" data-savebaby style="width:100%;margin-top:8px">Guardar datos del bebé</button>
+  <div class="lbl">Personas · ${ms.length}</div>${ms.map(m=>`<div class="row" style="align-items:center;padding:6px 0">${whoTag(m.id)}<span style="flex:1">${esc(m.name)}${m.id===me?' (tú)':''} <span class="mut">· ${esc(m.role||'')}</span></span>${adm&&m.id!==me?`<button class="ghost" data-expel="${esc(m.id)}" style="flex:0 0 auto">Quitar</button>`:''}</div>`).join('')}
+  <div style="display:grid;gap:8px;margin-top:16px">${adm?`<button class="ghost" data-delgroup style="color:#c0392b">Borrar todo (para los dos)</button>`:`<button class="ghost" data-leave style="color:#c0392b">Salir</button>`}<button class="ghost" data-close>Cerrar</button></div>`);
+}
+
+/* bienvenida */
+const INTRO=[{i:'👶',h:'Bienvenidos a Txiki',p:'El diario del bebé para los dos: tomas, pañales y sueño, siempre al día en los dos móviles.'},{i:'🍼',h:'Un toque y listo',p:'Botones grandes para usar con una mano a las 3 de la mañana. Cronómetro de pecho y de sueño.'},{i:'🤝',h:'Compartido',p:'Crea el perfil del bebé y pasa el código a tu pareja. Lo que apunta uno lo ve el otro al instante.'}];
+let isl=0;
+function showIntro(){isl=0;$('#intro').classList.add('on');paintIntro()}
+function paintIntro(){const s=INTRO[isl],last=isl===INTRO.length-1;$('#intro').innerHTML=`<div class="itop"><button class="iskip" data-iend>Saltar</button></div><div class="islide"><div class="iicon">${s.i}</div><h2>${s.h}</h2><p>${s.p}</p></div><div class="ibot"><div class="idots">${INTRO.map((_,i)=>`<i class="${i===isl?'on':''}"></i>`).join('')}</div><button class="btn" data-inext>${last?'Empezar':'Siguiente'}</button></div>`}
+function endIntro(){$('#intro').classList.remove('on');try{localStorage.setItem('tx_intro','1')}catch(e){}}
+
+async function shareText(text,url){try{if(navigator.share){await navigator.share({title:'Txiki',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(text+' '+url);toast('Copiado')}catch(e){toast('No se pudo compartir')}}
+const appUrl=()=>/github\.io$/.test(location.hostname)?location.origin+location.pathname:APP_URL;
+
+/* eventos */
+document.addEventListener('click',async ev=>{
+  if(ev.target.id==='sheetbg'){closeSheet();return}
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.close!==undefined){closeSheet();return}
+  if(d.inext!==undefined){isl<INTRO.length-1?(isl++,paintIntro()):endIntro();return}
+  if(d.iend!==undefined){endIntro();return}
+  if(d.intro!==undefined){showIntro();return}
+  if(d.shareapp!==undefined){shareText('👶 Mira Txiki: apuntamos las tomas, los pañales y el sueño del bebé entre los dos, en tiempo real. Gratis y sin registrarse',appUrl());return}
+  if(d.role){myRole=d.role;saveMe();$$('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(d.g){location.hash='g-'+d.g;return}
+  if(d.home!==undefined){location.hash='';return}
+  if(d.forget){try{await deleteDoc(D('users',me,'txgroups',d.forget))}catch(e){}groups=groups.filter(g=>g.id!==d.forget);location.hash='';return}
+  if(d.gset!==undefined){groupSheet();return}
+  if(d.day){dayOff=Math.min(0,dayOff+(+d.day));renderGroup();if(dayOff<-7)loadDay(dayOff);return}
+  if(d.add){if(d.add==='sleep'){const rs=running('sleep');if(rs){await patchEv(rs.id,{end:Date.now()});toast('🌞 Despierto: '+dur(Date.now()-rs.at)+' de sueño');return}}addSheet(d.add);return}
+  if(d.ed){const e=evs[d.ed];if(e)addSheet(e.t,e);return}
+  if(d.dt){if(b.closest('#sheet').querySelector('[data-savedia]').dataset.savedia){$$('[data-dt]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+    const at=atFrom($('#et').value),x={id:rid(),t:'diaper',dt:d.dt,at,by:me,note:$('#en').value.trim()};if(await putEv(x)){closeSheet();toast('Pañal apuntado')}return}
+  if(d.savedia!==undefined){const dt=selVal('data-dt');if(!dt){toast('Elige pis, caca o los dos');return}const p={dt,at:atFrom($('#et').value,evs[d.savedia]&&evs[d.savedia].at),note:$('#en').value.trim()};if(d.savedia)await patchEv(d.savedia,p);closeSheet();return}
+  if(d.fk){$$('[data-fk]').forEach(x=>x.setAttribute('aria-pressed',x===b));const lb=lastOf(x=>x.t==='feed'&&x.kind==='breast'),nx=lb&&lb.side!=='A'?(lb.side==='I'?'D':'I'):'I';$('#fbody').innerHTML=feedBody(d.fk,null,nx,(lastOf(x=>x.t==='feed'&&x.kind==='bottle')||{}).ml||90);return}
+  if(d.side){$$('[data-side]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(d.ml){$$('[data-ml]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#eml').value=d.ml;return}
+  if(d.milk){$$('[data-milk]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(d.startfeed!==undefined){const side=selVal('data-side')||'I';const rf=running('feed');if(rf)await patchEv(rf.id,{end:Date.now()});if(await putEv({id:rid(),t:'feed',kind:'breast',side,at:Date.now(),end:null,by:me})){closeSheet();toast('▶ Toma en marcha')}return}
+  if(d.stopfeed){await patchEv(d.stopfeed,{end:Date.now()});toast('Toma terminada');return}
+  if(d.savebreast!==undefined){const side=selVal('data-side')||'I',old=evs[d.savebreast],at=atFrom($('#et').value,old&&old.at),mn=parseInt($('#emin').value,10);const p={side,at,end:mn>0?at+mn*60000:(old&&old.end)||at};
+    if(d.savebreast)await patchEv(d.savebreast,p);else await putEv({id:rid(),t:'feed',kind:'breast',by:me,...p});closeSheet();toast('Toma apuntada');return}
+  if(d.savebottle!==undefined){const ml=parseInt($('#eml').value,10);if(!(ml>0&&ml<=400)){toast('Pon los ml');return}const old=evs[d.savebottle],p={kind:'bottle',ml,milk:selVal('data-milk')||'fórmula',at:atFrom($('#et').value,old&&old.at),end:null,side:null};
+    if(d.savebottle)await patchEv(d.savebottle,p);else await putEv({id:rid(),t:'feed',by:me,...p});closeSheet();toast('🍼 Biberón apuntado');return}
+  if(d.startsleep!==undefined){if(running('sleep')){toast('Ya está durmiendo');closeSheet();return}if(await putEv({id:rid(),t:'sleep',at:Date.now(),end:null,by:me})){closeSheet();toast('😴 Dulces sueños')}return}
+  if(d.stopsleep){const e=evs[d.stopsleep];await patchEv(d.stopsleep,{end:Date.now()});toast('🌞 '+dur(Date.now()-e.at)+' de sueño');return}
+  if(d.savesleep!==undefined){const old=evs[d.savesleep];let at=atFrom($('#es').value,old&&old.at),en=$('#ee').value?atFrom($('#ee').value,at):null;if(en&&en<at)en+=864e5;if(en&&en-at>16*36e5){toast('Revisa las horas');return}
+    if(d.savesleep)await patchEv(d.savesleep,{at,end:en});else await putEv({id:rid(),t:'sleep',at,end:en,by:me});closeSheet();toast('Sueño apuntado');return}
+  if(d.savenote!==undefined){const n=$('#en').value.trim();if(!n)return;const old=evs[d.savenote],at=atFrom($('#et').value,old&&old.at);if(d.savenote)await patchEv(d.savenote,{note:n,at});else await putEv({id:rid(),t:'note',note:n,at,by:me});closeSheet();return}
+  if(d.del){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro? Toca otra vez';return}try{await deleteDoc(D('txg',gid,'ev',d.del))}catch(e){toast('No se pudo borrar')}closeSheet();return}
+  if(d.invite!==undefined){shareText(`👶 Únete a ${group.name} en Txiki para apuntar juntos tomas, pañales y sueño. Código: ${group.code}`,appUrl());return}
+  if(d.savebaby!==undefined){const n=$('#sbn').value.trim();if(!n)return;try{await updateDoc(D('txg',gid),{name:n,birth:$('#sbb').value||''});await setDoc(D('users',me,'txgroups',gid),{id:gid,name:n,code:group.code});toast('Guardado')}catch(e){toast('No se pudo guardar')}return}
+  if(d.expel){try{await deleteDoc(D('txg',gid,'members',d.expel));toast('Quitado')}catch(e){toast('No se pudo')}groupSheet();return}
+  if(d.leave!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro?';return}try{await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('users',me,'txgroups',gid))}catch(e){}closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
+  if(d.delgroup!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='Se borra todo para los dos. Toca otra vez';return}
+    try{const evq=await getDocs(C('txg',gid,'ev'));for(const x of evq.docs)await deleteDoc(x.ref);const mq=await getDocs(C('txg',gid,'members'));for(const x of mq.docs)if(x.id!==me)await deleteDoc(x.ref);await deleteDoc(D('txcodes',group.code));await deleteDoc(D('users',me,'txgroups',gid));await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('txg',gid))}catch(e){console.error(e);toast('No se pudo borrar todo')}
+    closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
+});
+document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
+  if(f.id==='fNew'){const n=$('#bn').value.trim();if(n)createGroup(n,$('#bb').value)}
+  if(f.id==='fJoin'){const c=$('#gc').value.trim().toUpperCase();if(c.length===6)joinGroup(c)}
+});
+async function loadDay(off){/* los últimos 7 días ya están en vivo; los anteriores se cargan aparte */
+  const s=dayStart(off),e=dayStart(off+1);if(dayCache[off])return;
+  try{const q=await getDocs(query(C('txg',gid,'ev'),where('at','>=',s),where('at','<',e)));q.forEach(d=>{const x=d.data();if(x&&x.id)evs[x.id]=x});dayCache[off]=1;renderGroup()}catch(e){}
+}
+/* refresco de los contadores cada 30 s */
+setInterval(()=>{if(gid&&group&&!$('#sheetbg.on'))renderGroup()},30000);
+
+/* rutas */
+function route(){
+  const m=location.hash.match(/^#g-(.+)$/);
+  if(m&&me){try{localStorage.setItem('tx_last',m[1])}catch(e){}openGroup(m[1])}
+  else{stopSubs();gid=null;group=null;try{localStorage.removeItem('tx_last')}catch(e){}if(me)loadGroups().then(renderHome);else renderHome()}
+}
+async function loadGroups(){try{const q=await getDocs(C('users',me,'txgroups'));groups=q.docs.map(d=>d.data())}catch(e){groups=[]}}
+window.addEventListener('hashchange',route);
+
+/* actualización */
+async function checkUpdate(first){
+  if(!/^https:/.test(location.protocol))return;
+  try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VERSION='([^']+)'/);
+    if(m&&m[1]!==VERSION){if(first&&!sessionStorage.getItem('tx_up_'+m[1])){sessionStorage.setItem('tx_up_'+m[1],'1');location.reload();return}
+      if(!$('#upd')){const u=document.createElement('button');u.id='upd';u.className='upd';u.textContent='Nueva versión · tocar para actualizar';u.onclick=()=>location.reload();document.body.appendChild(u)}}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(gid&&group)renderGroup()}});
+
+$('#foot').innerHTML=`Txiki · v${VERSION}`;
+try{if(!localStorage.getItem('tx_intro'))showIntro()}catch(e){}
+renderHome();
+const slow=setTimeout(()=>{if(!me)toast('Está tardando en conectar… revisa la conexión')},9000);
+onAuthStateChanged(auth,async u=>{
+  if(u){clearTimeout(slow);me=u.uid;
+    if(!location.hash){let last=null;try{last=localStorage.getItem('tx_last')}catch(e){}if(last){location.hash='g-'+last;return}}
+    route();}
+});
+signInAnonymously(auth).catch(e=>{console.error(e);toast('No se pudo iniciar sesión ('+(e.code||'error')+')')});
+checkUpdate(true);
+</script>
+</body>
+</html>
