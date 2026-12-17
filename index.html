@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Txiki</title>
-<meta name="description" content="Tomas, pañales y sueño del bebé, compartido entre mamá y papá en tiempo real.">
+<meta name="description" content="Tomas, pañales y sueño del bebé, compartido entre ama y aita en tiempo real.">
 <meta name="theme-color" content="#2b2350">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -105,7 +105,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:28px 0 0}
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const VERSION='2026.12.17-1';
+const VERSION='2026.12.17-2';
 const APP_URL='https://arizalex21.github.io/txiki/';
 const fb=initializeApp({apiKey:"AIzaSyDvldTl4FNr8FJVEvjiBJOavWmiKZZfYvw",authDomain:"cine-club-d7e27.firebaseapp.com",projectId:"cine-club-d7e27",storageBucket:"cine-club-d7e27.firebasestorage.app",messagingSenderId:"8457911412",appId:"1:8457911412:web:162f8222298d91500b2521"});
 const auth=getAuth(fb),fs=getFirestore(fb),D=(...p)=>doc(fs,...p),C=(...p)=>collection(fs,...p);
@@ -128,8 +128,8 @@ function closeSheet(){$('#sheetbg').classList.remove('on');document.body.style.o
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
-let me=null,myName='',myRole='mamá',groups=[],gid=null,group=null,members={},evs={},unsubs=[],dayOff=0,dayCache={};
-try{myName=localStorage.getItem('tx_name')||'';myRole=localStorage.getItem('tx_role')||'mamá'}catch(e){}
+let me=null,myName='',myRole='ama',groups=[],gid=null,group=null,members={},evs={},unsubs=[],dayOff=0,dayCache={};
+try{myName=localStorage.getItem('tx_name')||'';myRole=localStorage.getItem('tx_role')||'ama';myRole={'mamá':'ama','papá':'aita'}[myRole]||myRole}catch(e){}
 const saveMe=()=>{try{localStorage.setItem('tx_name',myName);localStorage.setItem('tx_role',myRole)}catch(e){}};
 
 /* edad del bebé */
@@ -148,7 +148,7 @@ function renderHome(){
   $('#app').innerHTML=`${tip}
   ${groups.length?`<div class="glist">${groups.map(g=>`<button data-g="${esc(g.id)}"><span class="gico">👶</span><span style="flex:1"><b class="disp" style="font-size:22px">${esc(g.name)}</b></span><span class="mut">›</span></button>`).join('')}</div>`:''}
   <section class="card"><h3>¿Quién eres?</h3><div class="row" style="margin-top:8px"><input id="nm" placeholder="Tu nombre" maxlength="20" value="${esc(myName)}"></div>
-  <div class="chips" style="margin-top:8px">${['mamá','papá','otro'].map(r=>`<button class="fc" data-role="${r}" aria-pressed="${myRole===r}">${r==='otro'?'Otra persona':r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div></section>
+  <div class="chips" style="margin-top:8px">${['ama','aita','otro'].map(r=>`<button class="fc" data-role="${r}" aria-pressed="${myRole===r}">${r==='otro'?'Otra persona':r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div></section>
   <form class="card" id="fNew"><h3>Empezar con tu bebé</h3><div class="lbl">Nombre del bebé</div><input id="bn" placeholder="Ej: Ane" maxlength="20" required>
   <div class="lbl">Fecha de nacimiento</div><input id="bb" type="date" max="${ymd(new Date(Date.now()+864e5*120))}">
   <button class="btn" style="width:100%;margin-top:14px">👶 Crear</button><p class="mut" style="margin:8px 0 0">Te daré un código para que tu pareja se una.</p></form>
@@ -272,7 +272,7 @@ function groupSheet(){
   openSheet(`<div class="grab"></div><h3>Ajustes</h3>
   <div class="lbl">Código para tu pareja</div><div class="row"><b class="disp" style="font-size:30px;letter-spacing:.14em;flex:1">${esc(group.code)}</b><button class="ghost" data-invite style="flex:0 0 auto">Enviar invitación</button></div>
   <div class="lbl">Bebé</div><div class="row"><input id="sbn" value="${esc(group.name)}" maxlength="20"><input id="sbb" type="date" value="${esc(group.birth||'')}"></div><button class="ghost" data-savebaby style="width:100%;margin-top:8px">Guardar datos del bebé</button>
-  <div class="lbl">Personas · ${ms.length}</div>${ms.map(m=>`<div class="row" style="align-items:center;padding:6px 0">${whoTag(m.id)}<span style="flex:1">${esc(m.name)}${m.id===me?' (tú)':''} <span class="mut">· ${esc(m.role||'')}</span></span>${adm&&m.id!==me?`<button class="ghost" data-expel="${esc(m.id)}" style="flex:0 0 auto">Quitar</button>`:''}</div>`).join('')}
+  <div class="lbl">Personas · ${ms.length}</div>${ms.map(m=>`<div class="row" style="align-items:center;padding:6px 0">${whoTag(m.id)}<span style="flex:1">${esc(m.name)}${m.id===me?' (tú)':''} <span class="mut">· ${esc(({'mamá':'ama','papá':'aita',otro:'otra persona'})[m.role]||m.role||'')}</span></span>${adm&&m.id!==me?`<button class="ghost" data-expel="${esc(m.id)}" style="flex:0 0 auto">Quitar</button>`:''}</div>`).join('')}
   <div style="display:grid;gap:8px;margin-top:16px">${adm?`<button class="ghost" data-delgroup style="color:#c0392b">Borrar todo (para los dos)</button>`:`<button class="ghost" data-leave style="color:#c0392b">Salir</button>`}<button class="ghost" data-close>Cerrar</button></div>`);
 }
 
