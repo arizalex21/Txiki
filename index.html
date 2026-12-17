@@ -103,7 +103,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin:28px 0 0}
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 /* Versión de prueba: todo se guarda solo en este móvil (sin Firebase). */
-const VERSION='2026.12.17-3';
+const VERSION='2026.12.17-4';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
@@ -223,13 +223,14 @@ function daySummary(off){
 }
 function renderGroup(){
   if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este grupo.</p><button class="ghost" data-forget="${esc(gid)}">Quitar de mi lista</button></div>`;return}
-  header(`<div class="in"><button class="rbtn" data-home aria-label="Volver">‹</button><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth)):''}</p>`);
+  header(`<div class="in"><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth)):''}</p>`);
   const lf=lastOf(e=>e.t==='feed'),ld=lastOf(e=>e.t==='diaper'),rs=running('sleep'),rf=running('feed'),lsEnd=lastOf(e=>e.t==='sleep'&&e.end);
   const lastBreast=lastOf(e=>e.t==='feed'&&e.kind==='breast'),next=lastBreast&&lastBreast.side!=='A'?(lastBreast.side==='I'?'D':'I'):null;
   const S=daySummary(dayOff),dayLab=dayOff===0?'Hoy':dayOff===-1?'Ayer':new Date(dayStart(dayOff)).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'});
   const bars=[];for(let i=-6;i<=0;i++){const x=daySummary(i);bars.push({l:'LMXJVSD'[(new Date(dayStart(i)).getDay()+6)%7],h:x.sl/36e5,f:x.feeds})}
   const mx=Math.max(12,...bars.map(b=>b.h));
   $('#app').innerHTML=`
+  ${group.name==='Bebé'&&!group.birth?`<button class="note" data-gset style="display:block;width:100%;text-align:start;margin-top:14px;border:0">✏️ Toca aquí para poner el nombre y la fecha de nacimiento del bebé.</button>`:''}
   ${rf?`<div class="runbar rf"><span style="font-size:34px">🍼</span><span class="tx"><span>Toma en curso · pecho ${SIDE[rf.side]}</span><b data-live="${rf.at}">${dur(Date.now()-rf.at)}</b></span><button data-stopfeed="${rf.id}">Terminar</button></div>`:''}
   ${rs?`<div class="runbar rs"><span style="font-size:34px">😴</span><span class="tx"><span>Durmiendo desde las ${hhmm(rs.at)}</span><b data-live="${rs.at}">${dur(Date.now()-rs.at)}</b></span><button data-stopsleep="${rs.id}">Despertar</button></div>`:''}
   <div class="stat">
@@ -379,9 +380,9 @@ async function checkUpdate(first){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(gid&&group)renderGroup()}});
 
 $('#foot').innerHTML=`Txiki · v${VERSION}`;
-try{if(!localStorage.getItem('tx_intro'))showIntro()}catch(e){}
 renderHome();
 me='local';
+if(!Object.keys(STORE).some(p=>/^txg\/[^/]+$/.test(p))){const id=rid();STORE['txg/'+id]={id,name:'Bebé',birth:'',code:'',by:me,at:Date.now()};STORE['txg/'+id+'/members/'+me]={id:me,name:myName||'',role:myRole,at:Date.now()};STORE['users/'+me+'/txgroups/'+id]={id,name:'Bebé',code:''};persist();location.hash='g-'+id}
 if(!location.hash){let last=null;try{last=localStorage.getItem('tx_last')}catch(e){}if(!last){const g=Object.keys(STORE).find(p=>/^txg\/[^/]+$/.test(p));if(g)last=g.split('/')[1]}if(last&&STORE['txg/'+last])location.hash='g-'+last;else route()}else route();
 checkUpdate(true);
 </script>
