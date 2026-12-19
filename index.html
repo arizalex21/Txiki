@@ -142,7 +142,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 /* Todo se guarda en este móvil; al compartir, pasa a Firebase (mismo proyecto que Cineclub y Rumbo). */
-const VERSION='2026.12.19-4';
+const VERSION='2026.12.19-5';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
@@ -611,15 +611,24 @@ function sndStop(fade){
   const s=SND;if(!s.ac)return;clearTimeout(s.timer);clearInterval(s.tick);
   const t=s.ac.currentTime;try{s.master.gain.cancelScheduledValues(t);s.master.gain.setValueAtTime(s.master.gain.value,t);s.master.gain.linearRampToValueAtTime(0,t+(fade?3:.15))}catch(e){}
   const ac=s.ac,nodes=s.nodes;setTimeout(()=>{nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}});try{ac.close()}catch(e){}},fade?3200:300);
-  s.ac=null;s.nodes=[];s.k=null;s.end=0;try{s.wl&&s.wl.release()}catch(e){}s.wl=null;sndBar();
+  s.ac=null;s.nodes=[];s.k=null;s.end=0;setTimeout(()=>{if(!SND.k)lockAudio()},fade?3300:350);try{s.wl&&s.wl.release()}catch(e){}s.wl=null;sndBar();
 }
 const MEL={/* nota, tiempos (melodías tradicionales, dominio público) */
  brahms:[['E4',.5],['E4',.5],['G4',2],['E4',.5],['E4',.5],['G4',2],['E4',.5],['G4',.5],['C5',1],['B4',1.5],['A4',.5],['A4',1],['G4',1],['D4',.5],['E4',.5],['F4',1],['D4',1],['D4',.5],['E4',.5],['F4',2],['D4',.5],['F4',.5],['B4',.5],['A4',.5],['G4',1],['B4',1],['C5',2],['C4',.5],['C4',.5],['C5',2],['A4',.5],['F4',.5],['G4',2],['E4',.5],['C4',.5],['F4',1],['G4',1],['A4',1],['G4',2],['C4',.5],['C4',.5],['C5',2],['A4',.5],['F4',.5],['G4',2],['E4',.5],['C4',.5],['F4',1],['E4',1],['D4',1],['C4',3]],
  twinkle:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2],['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',3]]};
 const NF=n=>{const i={C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[n[0]]+(+n.slice(-1)-4)*12;return 440*Math.pow(2,i/12)*2};
+/* en iPhone, con el botón de silencio puesto, Web Audio no suena: un <audio> silencioso en bucle lo cambia a modo reproducción */
+let SIL=null;
+function silentWav(){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,i%2?1:-1,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockAudio(){try{if(!SIL){SIL=document.createElement('audio');SIL.src=silentWav();SIL.loop=true;SIL.setAttribute('playsinline','');SIL.setAttribute('x-webkit-airplay','deny')}const pr=SIL.play();pr&&pr.catch(()=>{})}catch(e){}}
+function lockAudio(){try{SIL&&SIL.pause()}catch(e){}}
 function sndStart(k){
   sndStop();const AC=window.AudioContext||window.webkitAudioContext;if(!AC){toast('Este móvil no puede reproducir sonidos aquí');return}
-  const ac=new AC(),m=ac.createGain();m.gain.value=0;m.connect(ac.destination);m.gain.linearRampToValueAtTime(SND.vol,ac.currentTime+2);
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  unlockAudio();
+  const ac=new AC(),m=ac.createGain();try{ac.resume()}catch(e){}m.gain.value=0;m.connect(ac.destination);m.gain.linearRampToValueAtTime(SND.vol,ac.currentTime+2);
   Object.assign(SND,{ac,master:m,nodes:[],k});
   const loop=kind=>{const s=ac.createBufferSource();s.buffer=noiseBuf(ac,kind);s.loop=true;s.start();SND.nodes.push(s);return s};
   if(['white','pink','brown'].includes(k))loop(k).connect(m);
@@ -647,9 +656,9 @@ function paintSounds(){const el=$('#sndsheet');if(!el)return;
   ${SND.k?`<button class="btn" data-sndstop style="width:100%;margin-top:10px;background:var(--slp)">■ Parar</button>`:''}
   <div class="lbl">Volumen</div><input type="range" id="sndvol" min="0.05" max="1" step="0.05" value="${SND.vol}" style="padding:0;min-height:36px;border:0;background:none">
   <div class="lbl">Apagar solo</div><div class="chips">${[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[0,'No']].map(([v,n])=>`<button class="fc" data-sndmin="${v}" aria-pressed="${SND.min===v}">${n}</button>`).join('')}</div>
-  <p class="mut" style="margin:10px 0 0">Volumen bajo (como una ducha suave) y el móvil lejos de la cuna, a unos 2 metros. Al apagarse baja poco a poco. Deja la app abierta: con la pantalla bloqueada el móvil puede cortar el sonido.</p>`}
+  <p class="mut" style="margin:10px 0 0">Volumen bajo (como una ducha suave) y el móvil lejos de la cuna, a unos 2 metros. Al apagarse baja poco a poco. Suena aunque el móvil esté en silencio. Deja la app abierta: con la pantalla bloqueada el móvil puede cortar el sonido.</p>`}
 document.addEventListener('input',ev=>{if(ev.target.id==='sndvol'){SND.vol=+ev.target.value;sndSave();if(SND.master){try{SND.master.gain.cancelScheduledValues(SND.ac.currentTime);SND.master.gain.setValueAtTime(SND.vol,SND.ac.currentTime)}catch(e){}}}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SND.k&&!SND.wl){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>SND.wl=w).catch(()=>{})}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SND.ac){try{SND.ac.resume()}catch(e){}unlockAudio()}if(document.visibilityState==='visible'&&SND.k&&!SND.wl){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>SND.wl=w).catch(()=>{})}catch(e){}}});
 
 function addSheet(t,e){
   const now=hhmm(Date.now()),edit=!!e;
