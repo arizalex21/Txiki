@@ -127,6 +127,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 .tri2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tri2 button[data-sg$="|hace"][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 .sit{background:light-dark(#eaf7ef,#12301f);border-radius:12px;padding:8px 12px;font-weight:600}
 @media print{body.printing>*:not(#sheetbg){display:none!important}body.printing #sheetbg{position:static;background:none;display:block}body.printing .sheet{max-height:none;border-radius:0;box-shadow:none}body.printing .noprint{display:none!important}}
+.sgpic{position:relative;flex:0 0 92px;width:92px;height:77px;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.08)}.sgpic .sgart{width:100%;height:100%;display:block}.sgbig{position:fixed;inset:0;z-index:99;background:rgba(20,16,40,.6);display:grid;place-items:center;padding:20px}.sgbig>div{background:#fff;color:#2b2350;border-radius:22px;padding:18px;width:min(92vw,420px);text-align:center}.sgbig svg{width:100%;height:auto}.sgbig b{font-size:22px}.sgbig p{margin:6px 0 12px;color:#555}.sgbig button{border:0;background:#2b2350;color:#fff;border-radius:12px;padding:10px 26px;font:inherit;font-weight:700}.sgem{position:absolute;right:-4px;bottom:-4px;font-size:17px;background:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 </style>
 </head>
 <body>
@@ -138,7 +139,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 /* Versión de prueba: todo se guarda solo en este móvil (sin Firebase). */
-const VERSION='2026.12.19-1';
+const VERSION='2026.12.19-2';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
@@ -421,6 +422,45 @@ function casaView(){
   ${falt.length?`<button class="btn" data-shshare style="width:100%;margin-top:10px">🛒 Compartir lo que falta</button>`:''}</section>`;
 }
 /* ---------- crecer: hitos y signos ---------- */
+/* dibujos de los signos (esquemas sencillos) */
+const SK2='#f2c6a0',SL='#2b2350',AR='#e07a5f';
+const g=(x,y,r,s,inner)=>`<g transform="translate(${x} ${y}) rotate(${r||0}) scale(${s||1})">${inner}</g>`;
+const HP={
+ palm:`<rect x="-8" y="-6" width="16" height="16" rx="5" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><g fill="${SK2}" stroke="${SL}" stroke-width="1.6"><rect x="-8" y="-17" width="3.6" height="13" rx="1.8"/><rect x="-3.9" y="-19" width="3.6" height="15" rx="1.8"/><rect x="0.3" y="-18" width="3.6" height="14" rx="1.8"/><rect x="4.4" y="-15" width="3.4" height="11" rx="1.7"/><rect x="6" y="0" width="9" height="3.8" rx="1.9" transform="rotate(-35 6 2)"/></g>`,
+ fist:`<rect x="-8" y="-8" width="16" height="17" rx="6" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><path d="M-8 -2 H6 M-8 3 H6" stroke="${SL}" stroke-width="1.2"/><rect x="4" y="-6" width="5" height="9" rx="2.5" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/>`,
+ point:`<rect x="-8" y="-6" width="16" height="15" rx="6" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><rect x="-6.5" y="-21" width="4" height="17" rx="2" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><path d="M-8 0 H6" stroke="${SL}" stroke-width="1.2"/>`,
+ pinch:`<path d="M-8 8 Q-9 -6 0 -18 Q9 -6 8 8 Z" fill="${SK2}" stroke="${SL}" stroke-width="1.6" stroke-linejoin="round"/><path d="M-3 -6 L0 -16 L3 -6" fill="none" stroke="${SL}" stroke-width="1.1"/>`,
+ thumb:`<rect x="-8" y="-6" width="16" height="16" rx="5" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><g fill="${SK2}" stroke="${SL}" stroke-width="1.6"><rect x="-8" y="-17" width="3.6" height="13" rx="1.8"/><rect x="-3.9" y="-19" width="3.6" height="15" rx="1.8"/><rect x="0.3" y="-18" width="3.6" height="14" rx="1.8"/><rect x="4.4" y="-15" width="3.4" height="11" rx="1.7"/></g><rect x="-21" y="-1" width="14" height="4.4" rx="2.2" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/>`,
+ yhand:`<rect x="-7" y="-7" width="14" height="15" rx="5" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><rect x="3.5" y="-19" width="3.6" height="14" rx="1.8" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/><rect x="-20" y="-3" width="14" height="4.2" rx="2.1" fill="${SK2}" stroke="${SL}" stroke-width="1.6"/>`
+};
+const H=(t,x,y,r,s)=>g(x,y,r,s,HP[t]);
+const head=(x=60,y=34,r=20)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fde3cf" stroke="${SL}" stroke-width="1.8"/><circle cx="${x-7}" cy="${y-3}" r="1.8" fill="${SL}"/><circle cx="${x+7}" cy="${y-3}" r="1.8" fill="${SL}"/><path d="M${x-6} ${y+8} Q${x} ${y+12} ${x+6} ${y+8}" fill="none" stroke="${SL}" stroke-width="1.6" stroke-linecap="round"/>`;
+const body=()=>`<path d="M30 100 Q30 66 60 62 Q90 66 90 100" fill="#cfc8f0" stroke="${SL}" stroke-width="1.8"/>`;
+const arr=(d,two)=>`<path d="${d}" fill="none" stroke="${AR}" stroke-width="2.4" stroke-linecap="round" marker-end="url(#ah)"${two?' marker-start="url(#ahs)"':''}/>`;
+const tap=(x,y)=>`<g stroke="${AR}" stroke-width="2.2" stroke-linecap="round"><path d="M${x-9} ${y-9} l-4 -4"/><path d="M${x} ${y-12} v-5"/><path d="M${x+9} ${y-9} l4 -4"/></g>`;
+const DEFS=`<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${AR}"/></marker><marker id="ahs" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${AR}"/></marker></defs>`;
+const SIGNART={
+ leche:`${H('palm',35,58,0,1.4)}${arr('M52 52 H70',1)}${H('fist',88,56,0,1.4)}`,
+ mas:`${H('pinch',44,56,65,1.3)}${H('pinch',76,56,-65,1.3)}${tap(60,50)}`,
+ comer:`${head()}${body()}${H('pinch',86,58,-25,1.2)}${arr('M84 44 Q80 46 76 46')}`,
+ agua:`${head()}${body()}${H('point',70,66,-15,1.1)}${tap(64,50)}`,
+ terminado:`${H('palm',38,58,-10,1.4)}${H('palm',82,58,10,1.4)}${arr('M28 28 Q20 38 24 50')}${arr('M92 28 Q100 38 96 50')}`,
+ dormir:`<circle cx="66" cy="40" r="20" fill="#fde3cf" stroke="${SL}" stroke-width="1.8" transform="rotate(-20 66 40)"/><path d="M58 38 q3 2 6 0 M70 34 q3 2 6 0" fill="none" stroke="${SL}" stroke-width="1.6" stroke-linecap="round"/>${H('palm',40,54,-30,1.2)}${H('palm',44,58,-20,1.2)}<text x="88" y="22" font-size="14" font-weight="700" fill="${AR}" font-family="sans-serif">z z</text>`,
+ banio:`${head(60,22,15)}<path d="M28 100 Q28 44 60 40 Q92 44 92 100" fill="#cfc8f0" stroke="${SL}" stroke-width="1.8"/>${H('fist',48,70,0,1.1)}${H('fist',72,70,0,1.1)}${arr('M34 60 V80',1)}${arr('M86 60 V80',1)}`,
+ panal:`<path d="M40 10 h40 v40 q-20 10 -40 0 Z" fill="#cfc8f0" stroke="${SL}" stroke-width="1.8"/><path d="M40 50 q20 10 40 0 l-4 46 h-12 l-4 -30 l-4 30 h-12 Z" fill="#e5e0fa" stroke="${SL}" stroke-width="1.8"/>${H('palm',92,58,15,1.1)}${tap(92,42)}`,
+ pupa:`${H('point',46,64,55,1.3)}${H('point',74,64,-55,1.3)}${tap(60,46)}`,
+ ayuda:`${H('palm',60,74,90,1.4)}${H('fist',60,56,0,1.3)}${arr('M88 80 V40')}${arr('M32 80 V40')}`,
+ porfavor:`${head(60,20,14)}<path d="M26 100 Q26 40 60 36 Q94 40 94 100" fill="#cfc8f0" stroke="${SL}" stroke-width="1.8"/>${H('palm',60,70,0,1.2)}<path d="M40 70 a20 16 0 1 1 40 0" fill="none" stroke="${AR}" stroke-width="2.4" marker-end="url(#ah)"/>`,
+ gracias:`${head(48,40,20)}${H('palm',72,52,-60,1.1)}${arr('M84 40 H108')}`,
+ ama:`${head()}${body()}${H('thumb',88,62,0,1.1)}${tap(66,52)}`,
+ aita:`${head(60,44)}${body()}${H('thumb',88,30,0,1.1)}${tap(66,22)}`,
+ jugar:`${H('yhand',40,58,0,1.3)}${H('yhand',84,58,0,1.3)}<path d="M28 34 a12 12 0 1 1 24 0" fill="none" stroke="${AR}" stroke-width="2.4" marker-end="url(#ah)"/><path d="M72 34 a12 12 0 1 1 24 0" fill="none" stroke="${AR}" stroke-width="2.4" marker-end="url(#ah)"/>`,
+ perro:`<path d="M44 6 h32 l4 90 h-14 l-6 -60 l-6 60 h-14 Z" fill="#cfc8f0" stroke="${SL}" stroke-width="1.8"/>${H('palm',92,50,20,1.2)}${tap(92,32)}<text x="6" y="30" font-size="22">🐶</text>`,
+ gato:`${head(48,46,24)}<g stroke="${SL}" stroke-width="1.4"><path d="M40 52 H28 M40 55 H30 M56 52 H68 M56 55 H66"/></g>${H('pinch',86,48,-80,1.1)}${arr('M74 44 H104')}`,
+ luz:`${head(40,70,16)}${H('fist',72,40,0,1.1)}${arr('M84 40 H94')}${H('palm',104,34,0,1)}<g stroke="#f2b134" stroke-width="2.4" stroke-linecap="round"><path d="M104 8 v-5"/><path d="M92 12 l-4 -4"/><path d="M116 12 l4 -4"/></g>`
+};
+const signSvg=k=>SIGNART[k]?`<svg viewBox="0 0 120 100" class="sgart" role="img" aria-hidden="true">${DEFS}${SIGNART[k]}</svg>`:'';
+
 let ctab='guia',hitos={},signs={};
 const HITOS=[['sonrisa','😊','Primera sonrisa'],['carcajada','😂','Primera carcajada'],['cabeza','💪','Sostiene la cabeza'],['vuelta','🔄','Se da la vuelta'],['noche','🌙','Primera noche del tirón'],['sienta','🪑','Se sienta solo'],['comida','🥄','Primera comida'],['diente','🦷','Primer diente'],['gatea','🐛','Gatea'],['pie','🧍','Se pone de pie'],['adios','👋','Dice adiós con la mano'],['palabra','🗣️','Primera palabra'],['pasos','👣','Primeros pasos']];
 const SIGNOS=[
@@ -459,9 +499,9 @@ function hitosView(){
 function signosView(){
   const n=SIGNOS.filter(s=>(signs[s[0]]||{}).st==='hace').length;
   return `<section class="card"><h3>Signos para bebés</h3><p style="margin:6px 0 0">Gestos sencillos para que te diga lo que quiere antes de saber hablar. Haz el signo <b>siempre a la vez que dices la palabra</b>, en el momento en que pasa (al darle leche, al bañarle…).</p>
-  <p class="mut" style="margin:6px 0 0">Se suele empezar hacia los 6–8 meses, con 3 o 4 signos. Muchos bebés empiezan a devolverlos entre los 8 y los 12 meses. Cada uno a su ritmo.</p>
+  <p class="mut" style="margin:6px 0 0">Se suele empezar hacia los 6–8 meses, con 3 o 4 signos. Muchos bebés empiezan a devolverlos entre los 8 y los 12 meses. Cada uno a su ritmo.</p><p class="mut" style="margin:6px 0 0">En los dibujos, las flechas <b style="color:#e07a5f">naranjas</b> indican el movimiento y las rayitas, un toque.</p>
   ${n?`<p class="sit" style="margin-top:8px">🎉 Ya hace ${n} ${n===1?'signo':'signos'}.</p>`:''}</section>
-  ${SIGNOS.map(([k,i,nm,how])=>{const st=(signs[k]||{}).st;return `<div class="sign${st==='hace'?' ok':''}"><span class="si">${i}</span><span style="flex:1"><b>${nm}</b><span class="mut" style="display:block">${esc(how)}</span>${st==='hace'&&signs[k].d?`<span class="mut" style="display:block">Lo hace desde el ${fmtDay(signs[k].d)}</span>`:''}</span><span class="tri2"><button data-sg="${k}|ense" aria-pressed="${st==='ense'}">Enseñando</button><button data-sg="${k}|hace" aria-pressed="${st==='hace'}">¡Lo hace!</button></span></div>`}).join('')}
+  ${SIGNOS.map(([k,i,nm,how])=>{const st=(signs[k]||{}).st;return `<div class="sign${st==='hace'?' ok':''}"><span class="sgpic" data-sgbig="${k}" role="button" aria-label="Ver ${nm} en grande">${signSvg(k)||`<span class="si">${i}</span>`}<span class="sgem">${i}</span></span><span style="flex:1"><b>${nm}</b><span class="mut" style="display:block">${esc(how)}</span>${st==='hace'&&signs[k].d?`<span class="mut" style="display:block">Lo hace desde el ${fmtDay(signs[k].d)}</span>`:''}</span><span class="tri2"><button data-sg="${k}|ense" aria-pressed="${st==='ense'}">Enseñando</button><button data-sg="${k}|hace" aria-pressed="${st==='hace'}">¡Lo hace!</button></span></div>`}).join('')}
   <p class="note">Usa los signos como un apoyo, siempre junto a la palabra hablada. Si te preocupa cómo va su lenguaje, coméntalo en la revisión.</p>`;
 }
 
@@ -643,6 +683,8 @@ me='local';
 if(!Object.keys(STORE).some(p=>/^txg\/[^/]+$/.test(p))){const id=rid();STORE['txg/'+id]={id,name:'Bebé',birth:'',code:'',by:me,at:Date.now()};STORE['txg/'+id+'/members/'+me]={id:me,name:myName||'',role:myRole,at:Date.now()};STORE['users/'+me+'/txgroups/'+id]={id,name:'Bebé',code:''};persist();location.hash='g-'+id}
 if(!location.hash){let last=null;try{last=localStorage.getItem('tx_last')}catch(e){}if(!last){const g=Object.keys(STORE).find(p=>/^txg\/[^/]+$/.test(p));if(g)last=g.split('/')[1]}if(last&&STORE['txg/'+last])location.hash='g-'+last;else route()}else route();
 checkUpdate(true);
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sgbig]');if(t){const s=SIGNOS.find(x=>x[0]===t.dataset.sgbig);if(!s)return;const o=document.createElement('div');o.className='sgbig';o.innerHTML=`<div>${signSvg(s[0])}<b>${s[1]} ${s[2]}</b><p>${esc(s[3])}</p><button>Cerrar</button></div>`;o.onclick=()=>o.remove();document.body.appendChild(o);}});
 </script>
 </body>
 </html>
