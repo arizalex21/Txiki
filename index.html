@@ -97,7 +97,7 @@ body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 .tnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1.5px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
 .tnav button{flex:1;max-width:140px;display:grid;justify-items:center;font-size:12px;font-weight:700;color:var(--mut);min-height:54px;padding:4px 0}
 .tnav button span{font-size:22px;line-height:1.2}.tnav button[aria-current=page]{color:var(--ink);background:var(--soft)}
-.mini4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.mini4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .mini4 button{background:var(--card);border:1.5px solid var(--line);border-radius:18px;display:grid;justify-items:center;font-size:12px;font-weight:700;min-height:66px;padding:6px 0}
 .mini4 span{font-size:24px;line-height:1.2}
 .pl{margin:6px 0 0;padding:0;list-style:none}.pl li{padding:5px 0}
@@ -129,6 +129,8 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 @media print{body.printing>*:not(#sheetbg){display:none!important}body.printing #sheetbg{position:static;background:none;display:block}body.printing .sheet{max-height:none;border-radius:0;box-shadow:none}body.printing .noprint{display:none!important}}
 .sgpic{position:relative;flex:0 0 92px;width:92px;height:77px;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.08)}.sgpic .sgart{width:100%;height:100%;display:block}.sgbig{position:fixed;inset:0;z-index:99;background:rgba(20,16,40,.6);display:grid;place-items:center;padding:20px}.sgbig>div{background:#fff;color:#2b2350;border-radius:22px;padding:18px;width:min(92vw,420px);text-align:center}.sgbig svg{width:100%;height:auto}.sgbig b{font-size:22px}.sgbig p{margin:6px 0 12px;color:#555}.sgbig button{border:0;background:#2b2350;color:#fff;border-radius:12px;padding:10px 26px;font:inherit;font-weight:700}.sgem{position:absolute;right:-4px;bottom:-4px;font-size:17px;background:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 #sheet .who{width:28px;height:28px;min-width:28px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:14px;margin-right:8px}
+.sndgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.sndgrid button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:start;display:grid;gap:2px}.sndgrid button span{font-size:24px}.sndgrid button i{font-style:normal;font-size:12px;color:var(--mut)}.sndgrid button[aria-pressed=true]{border-color:var(--slp);background:light-dark(#ece9ff,#2a2450)}
+.sndbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;max-width:600px;margin:0 auto;display:flex;gap:6px;align-items:center;background:#6c63c9;color:#fff;border-radius:18px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -140,7 +142,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 /* Todo se guarda en este móvil; al compartir, pasa a Firebase (mismo proyecto que Cineclub y Rumbo). */
-const VERSION='2026.12.19-3';
+const VERSION='2026.12.19-4';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
@@ -183,7 +185,7 @@ const setDoc=(r,d,o)=>CLOUD?(o?FB.setDoc(r,d,o):FB.setDoc(r,d)):LsetDoc(r,d,o);
 const updateDoc=(r,d)=>CLOUD?FB.updateDoc(r,d):LupdateDoc(r,d);
 const deleteDoc=r=>CLOUD?FB.deleteDoc(r):LdeleteDoc(r);
 const onSnapshot=(r,cb,er)=>CLOUD?FB.onSnapshot(r,cb,er):LonSnapshot(r,cb);
-const SUBS=['ev','gr','apt','night','shop','hito','sign','meta'];
+const SUBS=['ev','gr','apt','night','shop','hito','sign','teeth','meta'];
 /* cambia un id por otro en todos los campos (para pasar de 'local' a la cuenta y al revés) */
 const swapId=(v,a,b)=>v===a?b:Array.isArray(v)?v.map(x=>swapId(x,a,b)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,swapId(x,a,b)])):v;
 const D=(...p)=>doc(null,...p),C=(...p)=>collection(null,...p);
@@ -266,7 +268,7 @@ function openGroup(id){
   unsubs.push(onSnapshot(D('txg',id),s=>{if(!s.exists()){$('#app').innerHTML='<p class="empty">Ya no existe.</p>';return}group=s.data();renderGroup()},err));
   unsubs.push(onSnapshot(C('txg',id,'members'),s=>{members={};s.forEach(d=>{const x=d.data();if(x&&x.id)members[x.id]=x});renderGroup()},err));
   const sub2=(name,set)=>unsubs.push(onSnapshot(C('txg',id,name),s=>{const o={};s.forEach(d=>{const x=d.data();if(x&&x.id)o[x.id]=x});set(o);renderGroup()},err));
-  sub2('gr',o=>grs=o);sub2('hito',o=>hitos=o);sub2('sign',o=>signs=o);sub2('apt',o=>apts=o);sub2('night',o=>nights=o);sub2('shop',o=>{shop=o;if(!Object.keys(o).length)seedShop(id)});
+  sub2('gr',o=>grs=o);sub2('teeth',o=>teeth=o);sub2('hito',o=>hitos=o);sub2('sign',o=>signs=o);sub2('apt',o=>apts=o);sub2('night',o=>nights=o);sub2('shop',o=>{shop=o;if(!Object.keys(o).length)seedShop(id)});
   unsubs.push(onSnapshot(query(C('txg',id,'ev'),where('at','>=',dayStart(-7))),s=>{evs={};s.forEach(d=>{const x=d.data();if(x&&x.id)evs[x.id]=x});dayCache={};renderGroup()},err));
 }
 const EVL=()=>Object.values(evs);
@@ -281,6 +283,7 @@ function evTxt(e){
   if(e.t==='note')return {i:'📝',c:'is',n:e.note};
   if(e.t==='bath')return {i:'🛁',c:'is',n:'Baño'};
   if(e.t==='med')return {i:'💊',c:'if',n:`${e.mn||'Medicina'}${e.ds?' · '+e.ds:''}`};
+  if(e.t==='temp')return {i:'🌡️',c:'if',n:`${e.c?String(e.c).replace('.',',')+' °C':'Síntomas'}${e.c>=38?' · fiebre':''}${e.sy&&e.sy.length?' · '+e.sy.map(k=>(SYM.find(x=>x[0]===k)||[,,k])[2].toLowerCase()).join(', '):''}`};
   if(e.t==='pump')return {i:'🥛',c:'if',n:`Sacaleches ${e.ml||'?'} ml${e.side?' · '+SIDE[e.side]:''}`};
   return {i:'•',c:'',n:''};
 }
@@ -303,7 +306,7 @@ function renderGroup(){
   const bars=[];for(let i=-6;i<=0;i++){const x=daySummary(i);bars.push({l:'LMXJVSD'[(new Date(dayStart(i)).getDay()+6)%7],h:x.sl/36e5,f:x.feeds})}
   const mx=Math.max(12,...bars.map(b=>b.h));
   if(ttab==='salud'||ttab==='crecer'||ttab==='casa'){$('#app').innerHTML=(ttab==='salud'?saludView():ttab==='crecer'?crecerView():casaView());return}
-  if(ttab==='dia'){$('#app').innerHTML=`<div class="mini4"><button data-add="bath"><span>🛁</span>Baño</button><button data-add="med"><span>💊</span>Medicina</button><button data-add="pump"><span>🥛</span>Sacaleches</button><button data-add="note"><span>📝</span>Nota</button></div>
+  if(ttab==='dia'){$('#app').innerHTML=`<div class="mini4"><button data-add="bath"><span>🛁</span>Baño</button><button data-add="med"><span>💊</span>Medicina</button><button data-add="pump"><span>🥛</span>Sacaleches</button><button data-add="note"><span>📝</span>Nota</button><button data-add="temp"><span>🌡️</span>Fiebre</button><button data-sounds><span>🎶</span>Sonidos</button></div>
   <div class="daynav"><button class="ghost" data-day="-1" aria-label="Día anterior">‹</button><h3 style="text-transform:capitalize">${esc(dayLab)}</h3><button class="ghost" data-day="1" aria-label="Día siguiente" ${dayOff>=0?'disabled':''}>›</button></div>
   <div class="sum"><div><b>${S.feeds}</b><span>${S.feeds===1?'toma':'tomas'}${S.ml?` · ${S.ml} ml de biberón`:''}${S.bmin?` · ${dur(S.bmin)} de pecho`:''}</span></div><div><b>${dur(S.sl)}</b><span>de sueño</span></div><div><b>${S.pis}</b><span>${S.pis===1?'pañal':'pañales'} con pis</span></div><div><b>${S.caca}</b><span>${S.caca===1?'pañal':'pañales'} con caca</span></div></div>
   <section class="card" style="padding:6px 14px">${S.L.length?S.L.map(e=>{const x=evTxt(e);return `<button class="ev" data-ed="${e.id}"><span class="t">${hhmm(e.at)}</span><span class="i ${x.c}">${x.i}</span><span class="x"><b>${esc(x.n)}</b>${e.note&&e.t!=='note'?`<span class="mut">${esc(e.note)}</span>`:''}</span></button>`}).join(''):`<p class="empty">Nada apuntado ${dayOff===0?'hoy':'este día'}.</p>`}</section>
@@ -334,7 +337,7 @@ function renderGroup(){
   <p class="mut" style="text-align:center;margin:16px 0 0">Txiki es un diario, no da consejo médico. Si te preocupa algo, llama a tu pediatra; si es urgente, al 112.</p>`;
 }
 /* ---------- pestañas extra ---------- */
-let ttab='home',grs={},apts={},nights={},shop={};
+let ttab='home',grs={},apts={},nights={},shop={},teeth={};
 const NAV=[['hoy','🍼','Hoy'],['salud','🩺','Salud'],['guia','📖','Guía'],['casa','🏠','Casa']];
 function navHtml(){return `<nav class="tnav">${NAV.map(([k,i,n])=>`<button data-tt="${k}" ${ttab===k?'aria-current="page"':''}><span>${i}</span>${n}</button>`).join('')}</nav>`}
 const fmtDay=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
@@ -374,6 +377,7 @@ function saludView(){
   const up=A.filter(a=>!a.done&&a.d>=t),past=A.filter(a=>a.done||a.d<t).reverse();
   const inD=d=>{const n=Math.round((new Date(d+'T12:00')-new Date(t+'T12:00'))/864e5);return n===0?'hoy':n===1?'mañana':`en ${n} días`};
   return `<button class="btn" data-ped style="width:100%;margin-top:14px;background:var(--slp)">🩺 Resumen para el pediatra</button>
+  ${feverCard()}
   <section class="card"><h3>Peso y talla</h3>
   <form id="fGr" style="display:grid;gap:8px;margin-top:8px"><div class="row"><label class="fl">Fecha<input id="gd" type="date" value="${t}" required></label><label class="fl">Peso (kg)<input id="gk" type="number" inputmode="decimal" step="0.01" min="1" max="30" placeholder="Ej: 4,35"></label></div>
   <div class="row"><label class="fl">Talla (cm)<input id="gc" type="number" inputmode="decimal" step="0.1" min="30" max="120" placeholder="Ej: 54,5"></label><label class="fl">Cabeza (cm, opcional)<input id="gh" type="number" inputmode="decimal" step="0.1" min="25" max="60"></label></div>
@@ -382,6 +386,7 @@ function saludView(){
   ${G.filter(g=>g.cm).length?`<div class="lbl">Talla</div>${lineChart(G.filter(g=>g.cm).map(g=>({d:g.d,v:g.cm})),v=>Math.round(v*10)/10+' cm','#6c63c9')}`:''}
   ${G.length?G.map(g=>`<div class="hrow"><span style="flex:1"><b>${fmtDay(g.d)}</b> <span class="mut">${[g.kg?kg1(g.kg)+' kg':'',g.cm?String(g.cm).replace('.',',')+' cm':'',g.hd?'cabeza '+String(g.hd).replace('.',',')+' cm':''].filter(Boolean).join(' · ')}</span></span><button class="x" data-delgr="${g.id}" aria-label="Borrar">×</button></div>`).join(''):''}
   <p class="mut" style="margin:6px 0 0">Apunta lo que os dan en cada revisión. El percentil te lo dirá tu pediatra.</p></section>
+  ${teethCard()}
   <section class="card"><h3>Citas y vacunas</h3>
   <form id="fAp" style="display:grid;gap:8px;margin-top:8px"><div class="chips">${[['revision','🩺 Revisión'],['vacuna','💉 Vacuna'],['otra','📌 Otra']].map(([k,n],i)=>`<button type="button" class="fc" data-apt="${k}" aria-pressed="${i===0}">${n}</button>`).join('')}</div>
   <div class="row"><input id="ad" type="date" value="${t}" required><input id="ah" type="time"></div><input id="at" maxlength="80" placeholder="Ej: revisión de los 2 meses · vacunas de los 2 meses">
@@ -394,8 +399,8 @@ function pedSummary(){
   const rows=[];for(let i=-7;i<=-1;i++){const x=daySummary(i);rows.push({d:new Date(dayStart(i)),x})}
   const withData=rows.filter(r=>r.x.L.length),n=withData.length||1,av=k=>withData.reduce((a,r)=>a+r.x[k],0)/n;
   const G=Object.values(grs).sort((a,b)=>b.d.localeCompare(a.d))[0];
-  const meds=EVL().filter(e=>e.t==='med'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at),notes=EVL().filter(e=>e.t==='note'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at);
-  return {rows,withData,av,G,meds,notes};
+  const temps=EVL().filter(e=>e.t==='temp'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at),meds=EVL().filter(e=>e.t==='med'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at),notes=EVL().filter(e=>e.t==='note'&&e.at>=dayStart(-7)).sort((a,b)=>a.at-b.at);
+  return {rows,withData,av,G,meds,notes,temps};
 }
 function pedSheet(){
   const P=pedSummary(),nm=group.name;
@@ -403,12 +408,14 @@ function pedSheet(){
   ${P.withData.length?`<div class="sum" style="margin-top:10px"><div><b>${Math.round(P.av('feeds')*10)/10}</b><span>tomas al día</span></div><div><b>${dur(P.av('sl'))}</b><span>de sueño al día</span></div><div><b>${Math.round(P.av('pis')*10)/10}</b><span>pañales con pis al día</span></div><div><b>${Math.round(P.av('caca')*10)/10}</b><span>con caca al día</span></div></div>
   <table class="ptab"><thead><tr><th>Día</th><th>Tomas</th><th>Bib. ml</th><th>Pecho</th><th>Pis</th><th>Caca</th><th>Sueño</th></tr></thead><tbody>${P.rows.map(r=>`<tr><td>${r.d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})}</td><td>${r.x.L.length?r.x.feeds:'–'}</td><td>${r.x.ml||'–'}</td><td>${r.x.bmin?Math.round(r.x.bmin/60000)+'′':'–'}</td><td>${r.x.L.length?r.x.pis:'–'}</td><td>${r.x.L.length?r.x.caca:'–'}</td><td>${r.x.sl?Math.round(r.x.sl/36e5*10)/10+' h':'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No hay datos de los últimos 7 días.</p>'}
   ${P.G?`<p><b>Última medida</b> (${fmtDay(P.G.d)}): ${[P.G.kg?kg1(P.G.kg)+' kg':'',P.G.cm?String(P.G.cm).replace('.',',')+' cm':''].filter(Boolean).join(' · ')}</p>`:''}
+  ${Object.keys(teeth).length?`<p><b>Dientes:</b> ${Object.keys(teeth).length} de 20</p>`:''}
+  ${P.temps.length?`<p><b>Temperatura y síntomas</b></p><ul>${P.temps.map(e=>`<li>${new Date(e.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hhmm(e.at)} · ${esc(evTxt(e).n)}${e.note?' · '+esc(e.note):''}</li>`).join('')}</ul>`:''}
   ${P.meds.length?`<p><b>Medicinas</b></p><ul>${P.meds.map(e=>`<li>${new Date(e.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hhmm(e.at)} · ${esc(e.mn||'')}${e.ds?' · '+esc(e.ds):''}</li>`).join('')}</ul>`:''}
   ${P.notes.length?`<p><b>Notas</b></p><ul>${P.notes.map(e=>`<li>${new Date(e.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} · ${esc(e.note)}</li>`).join('')}</ul>`:''}</div>
   <div class="row noprint" style="margin-top:12px"><button class="ghost" data-pedshare>↗ Compartir</button><button class="ghost" data-pedprint>🖨 Imprimir o PDF</button></div><button class="ghost noprint" data-close style="width:100%;margin-top:8px">Cerrar</button>`;
   openSheet(html);
 }
-function pedText(){const P=pedSummary();let t=`${group.name} · resumen de 7 días (Txiki)\n`;if(P.withData.length)t+=`Media: ${Math.round(P.av('feeds')*10)/10} tomas, ${dur(P.av('sl'))} de sueño, ${Math.round(P.av('pis')*10)/10} pañales con pis y ${Math.round(P.av('caca')*10)/10} con caca al día.\n`;P.rows.forEach(r=>{if(r.x.L.length)t+=`${r.d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})}: ${r.x.feeds} tomas${r.x.ml?' ('+r.x.ml+' ml biberón)':''}, ${r.x.pis} pis, ${r.x.caca} caca, ${Math.round(r.x.sl/36e5*10)/10} h sueño\n`});if(P.G)t+=`Última medida ${P.G.d}: ${P.G.kg?P.G.kg+' kg':''} ${P.G.cm?P.G.cm+' cm':''}\n`;P.meds.forEach(e=>t+=`Medicina ${hhmm(e.at)} ${e.mn||''} ${e.ds||''}\n`);P.notes.forEach(e=>t+=`Nota: ${e.note}\n`);return t}
+function pedText(){const P=pedSummary();let t=`${group.name} · resumen de 7 días (Txiki)\n`;if(P.withData.length)t+=`Media: ${Math.round(P.av('feeds')*10)/10} tomas, ${dur(P.av('sl'))} de sueño, ${Math.round(P.av('pis')*10)/10} pañales con pis y ${Math.round(P.av('caca')*10)/10} con caca al día.\n`;P.rows.forEach(r=>{if(r.x.L.length)t+=`${r.d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})}: ${r.x.feeds} tomas${r.x.ml?' ('+r.x.ml+' ml biberón)':''}, ${r.x.pis} pis, ${r.x.caca} caca, ${Math.round(r.x.sl/36e5*10)/10} h sueño\n`});if(P.G)t+=`Última medida ${P.G.d}: ${P.G.kg?P.G.kg+' kg':''} ${P.G.cm?P.G.cm+' cm':''}\n`;P.temps.forEach(e=>t+=`Temperatura ${new Date(e.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'})} ${hhmm(e.at)}: ${evTxt(e).n}\n`);P.meds.forEach(e=>t+=`Medicina ${hhmm(e.at)} ${e.mn||''} ${e.ds||''}\n`);P.notes.forEach(e=>t+=`Nota: ${e.note}\n`);return t}
 
 /* guía por edad */
 const GUIA=[
@@ -537,13 +544,120 @@ function signosView(){
 }
 
 /* hojas para añadir */
+/* ---------- fiebre y síntomas ---------- */
+const TMETH=[['axila','Axila'],['oido','Oído'],['recto','Recto'],['frente','Frente']];
+const SYM=[['tos','😮‍💨','Tos'],['mocos','🤧','Mocos'],['vomito','🤮','Vómitos'],['diarrea','💩','Diarrea'],['piel','🔴','Manchas en la piel'],['come','🍼','Come poco'],['irrit','😣','Muy irritable'],['decaido','😴','Decaído'],['respira','🫁','Respira con esfuerzo'],['panal','🧷','Moja pocos pañales']];
+const ageDays=()=>group&&group.birth?Math.floor((Date.now()-new Date(group.birth+'T00:00'))/864e5):null;
+function tempAdvice(c){
+  const a=ageDays(),red=[];
+  if(c>=38&&a!==null&&a<91)red.push('<b>Menor de 3 meses con 38 °C o más:</b> llama ahora al pediatra o ve a urgencias, aunque parezca estar bien.');
+  else if(c>=40)red.push('<b>40 °C o más:</b> consulta hoy con tu pediatra o urgencias.');
+  const alarm=`<details style="margin-top:10px"><summary class="mut" style="cursor:pointer;min-height:36px">🚨 Cuándo ir a urgencias o llamar al 112</summary><ul class="mut" style="margin:4px 0 0;padding-inline-start:18px"><li>Le cuesta respirar, se le hunden las costillas o se pone morado.</li><li>Manchas rojas o moradas que no se borran al estirar la piel.</li><li>Está muy decaído, flojo o cuesta despertarle.</li><li>Convulsión.</li><li>Moja muy pocos pañales, boca seca o llora sin lágrimas.</li><li>Llanto que no se calma de ninguna forma o la fontanela abultada.</li></ul><p class="mut" style="margin:6px 0 0">Txiki solo apunta: ante cualquier duda, llama a tu pediatra o al teléfono de consejo sanitario de tu comunidad.</p></details>`;
+  return (red.length?`<div class="note" style="margin-top:10px;background:light-dark(#fdecea,#3a1717);border-color:#c0392b">⚠️ ${red.join('<br>')}</div>`:'')+alarm;
+}
+function feverCard(){
+  const L=EVL().filter(e=>e.t==='temp'&&e.at>=Date.now()-864e5*3).sort((a,b)=>b.at-a.at),last=L[0];
+  const pts=EVL().filter(e=>e.t==='temp'&&e.c&&e.at>=Date.now()-864e5*3).sort((a,b)=>a.at-b.at);
+  let chart='';if(pts.length>1){const W=320,H=110,t0=pts[0].at,t1=pts[pts.length-1].at,sx=t=>14+(W-28)*(t-t0)/Math.max(1,t1-t0),sy=c=>H-16-(H-30)*(Math.min(41,Math.max(36,c))-36)/5;
+    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Temperatura de los últimos 3 días"><line x1="10" x2="${W-6}" y1="${sy(38)}" y2="${sy(38)}" stroke="#c0392b" stroke-dasharray="4 4" stroke-width="1"/><text x="${W-8}" y="${sy(38)-4}" text-anchor="end" font-size="10" fill="#c0392b">38°</text><polyline fill="none" stroke="#e07a5f" stroke-width="2.5" points="${pts.map(p=>sx(p.at)+','+sy(p.c)).join(' ')}"/>${pts.map(p=>`<circle cx="${sx(p.at)}" cy="${sy(p.c)}" r="3.5" fill="${p.c>=38?'#c0392b':'#e07a5f'}"/>`).join('')}</svg>`}
+  return `<section class="card"><h3>🌡️ Fiebre y síntomas</h3>
+  ${last?`<p style="margin:6px 0 0">Última: <b>${esc(evTxt(last).n)}</b> <span class="mut">· ${ago(last.at)}</span></p>`:'<p class="mut" style="margin:6px 0 0">Apunta la temperatura y los síntomas cuando esté malito: así se lo puedes enseñar al pediatra.</p>'}
+  ${chart}
+  ${L.length?L.slice(0,8).map(e=>`<button class="ev" data-ed="${e.id}"><span class="t">${hhmm(e.at)}</span><span class="i if">🌡️</span><span class="x"><b>${esc(evTxt(e).n)}</b><span class="mut">${new Date(e.at).toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})}${e.note?' · '+esc(e.note):''}</span></span></button>`).join(''):''}
+  <button class="ghost" data-add="temp" style="width:100%;margin-top:10px">＋ Apuntar temperatura o síntomas</button>
+  ${last&&last.c&&last.at>Date.now()-864e5?tempAdvice(last.c):tempAdvice(null)}</section>`;
+}
+
+/* ---------- dientes ---------- */
+/* 0=incisivo central,1=lateral,2=canino,3=1.ª muela,4=2.ª muela · meses habituales */
+const TT=[['Incisivo central','6–12'],['Incisivo lateral','9–16'],['Colmillo','16–23'],['Primera muela','13–19'],['Segunda muela','23–33']];
+const TAGE={u:[[8,12],[9,13],[16,22],[13,19],[25,33]],l:[[6,10],[10,16],[17,23],[14,18],[23,31]]};
+const TORD=[4,3,2,1,0,0,1,2,3,4];
+function toothInfo(k){const j=+k.slice(1),ty=TORD[j],a=TAGE[k[0]][ty];return {n:`${TT[ty][0]} ${k[0]==='u'?'de arriba':'de abajo'}, ${j<5?'lado derecho':'lado izquierdo'}`,a:`${a[0]}–${a[1]} meses`,ty}}
+function teethSvg(){
+  const W=300,H=250,cx=150;let out='';
+  for(const jaw of ['u','l'])for(let j=0;j<10;j++){
+    const ang=Math.PI*(0.08+0.84*(j+0.5)/10),r=jaw==='u'?105:95,x=cx-Math.cos(ang)*r,y=jaw==='u'?118-Math.sin(ang)*92:132+Math.sin(ang)*82;
+    const ty=TORD[j],w=[16,15,15,22,24][ty],h=[22,20,20,20,22][ty],k=jaw+j,on=!!teeth[k];
+    out+=`<g data-tooth="${k}" role="button" aria-label="${esc(toothInfo(k).n)}${on?' (ha salido)':''}" style="cursor:pointer"><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${ty>2?7:6}" transform="rotate(${(ang*180/Math.PI-90)*(jaw==='u'?-1:1)} ${x} ${y})" style="fill:${on?'#fff':'light-dark(#efe9ff,#2a2450)'}" stroke="${on?'#3a9d6c':'#b9b0dc'}" stroke-width="${on?3:1.5}" ${on?'':'stroke-dasharray="3 3"'}/>${on?`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="#3a9d6c">✓</text>`:''}</g>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:340px;display:block;margin:8px auto 0;color-scheme:inherit"><text x="${cx}" y="62" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">Arriba</text><text x="${cx}" y="196" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">Abajo</text><text x="8" y="128" font-size="10" fill="currentColor" opacity=".5">Dcha.</text><text x="${W-8}" y="128" text-anchor="end" font-size="10" fill="currentColor" opacity=".5">Izda.</text>${out}</svg>`;
+}
+function teethCard(){
+  const n=Object.keys(teeth).length,L=Object.entries(teeth).filter(([k,v])=>v.d).sort((a,b)=>a[1].d.localeCompare(b[1].d));
+  return `<section class="card"><h3>🦷 Dientes</h3><p class="mut" style="margin:4px 0 0">${n?`Tiene <b>${n} de 20</b> dientes de leche.`:'Toca un diente cuando le salga.'} Lo normal es que el primero salga entre los 6 y los 12 meses, aunque hay bebés antes y después.</p>
+  ${teethSvg()}
+  ${L.length?`<details><summary class="mut" style="cursor:pointer;min-height:36px">Por orden (${L.length})</summary>${L.map(([k,v])=>`<div class="hrow"><span style="flex:1">${esc(toothInfo(k).n)} <span class="mut">· ${fmtDay(v.d)}${group.birth?' · con '+esc(ageAt(v.d)):''}</span></span></div>`).join('')}</details>`:''}
+  <p class="mut" style="margin:6px 0 0">Cuando salen pueden babear más, morder todo y dormir peor. La fiebre alta no es normal por los dientes: consúltalo.</p></section>`;
+}
+function ageAt(d){const b=new Date(group.birth+'T00:00'),n=Math.floor((new Date(d+'T12:00')-b)/864e5);if(n<0)return '—';if(n<60)return `${Math.floor(n/7)} sem`;const m=Math.floor(n/30.44);return m<24?`${m} meses`:`${Math.floor(m/12)} años y ${m%12} m`}
+function toothSheet(k){const t=toothInfo(k),v=teeth[k];
+  openSheet(`<div class="grab"></div><h3>🦷 ${esc(t.n)}</h3><p class="mut" style="margin:4px 0 0">Suele salir entre los <b>${t.a}</b>.</p>
+  <div class="lbl">¿Cuándo le salió?</div><input id="tdd" type="date" value="${v&&v.d?v.d:ymd(new Date())}" max="${ymd(new Date())}">
+  <button class="btn" data-savetooth="${k}" style="width:100%;margin-top:12px">${v?'Guardar':'✓ Le ha salido'}</button>${v?`<button class="ghost" data-deltooth="${k}" style="width:100%;margin-top:8px;color:#c0392b">Quitar</button>`:''}<button class="ghost" data-close style="width:100%;margin-top:8px">Cerrar</button>`);
+}
+
+/* ---------- ruido blanco y nanas (solo en este móvil) ---------- */
+const SOUNDS=[['white','〰️','Ruido blanco','Como la radio sin sintonizar'],['pink','🌧️','Lluvia suave','Ruido rosa, más suave'],['brown','🌬️','Ruido grave','Profundo, como un secador lejano'],['waves','🌊','Olas','Sube y baja despacio'],['heart','💓','Latido','Como dentro de la tripa'],['brahms','🎵','Nana de Brahms','Cajita de música'],['twinkle','⭐','Estrellita','Cajita de música']];
+let SND={ac:null,master:null,nodes:[],k:null,end:0,timer:null,vol:.5,min:30,wl:null,tick:null};
+try{const o=JSON.parse(localStorage.getItem('tx_snd')||'{}');if(o.vol)SND.vol=o.vol;if(o.min!==undefined)SND.min=o.min}catch(e){}
+function noiseBuf(ac,kind){const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0,b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;
+    if(kind==='white')d[i]=w*.35;
+    else if(kind==='pink'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.09;b6=w*.115926}
+    else{l=(l+.02*w)/1.02;d[i]=l*3.2}}
+  return b}
+function sndStop(fade){
+  const s=SND;if(!s.ac)return;clearTimeout(s.timer);clearInterval(s.tick);
+  const t=s.ac.currentTime;try{s.master.gain.cancelScheduledValues(t);s.master.gain.setValueAtTime(s.master.gain.value,t);s.master.gain.linearRampToValueAtTime(0,t+(fade?3:.15))}catch(e){}
+  const ac=s.ac,nodes=s.nodes;setTimeout(()=>{nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}});try{ac.close()}catch(e){}},fade?3200:300);
+  s.ac=null;s.nodes=[];s.k=null;s.end=0;try{s.wl&&s.wl.release()}catch(e){}s.wl=null;sndBar();
+}
+const MEL={/* nota, tiempos (melodías tradicionales, dominio público) */
+ brahms:[['E4',.5],['E4',.5],['G4',2],['E4',.5],['E4',.5],['G4',2],['E4',.5],['G4',.5],['C5',1],['B4',1.5],['A4',.5],['A4',1],['G4',1],['D4',.5],['E4',.5],['F4',1],['D4',1],['D4',.5],['E4',.5],['F4',2],['D4',.5],['F4',.5],['B4',.5],['A4',.5],['G4',1],['B4',1],['C5',2],['C4',.5],['C4',.5],['C5',2],['A4',.5],['F4',.5],['G4',2],['E4',.5],['C4',.5],['F4',1],['G4',1],['A4',1],['G4',2],['C4',.5],['C4',.5],['C5',2],['A4',.5],['F4',.5],['G4',2],['E4',.5],['C4',.5],['F4',1],['E4',1],['D4',1],['C4',3]],
+ twinkle:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2],['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2],['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2],['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',3]]};
+const NF=n=>{const i={C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[n[0]]+(+n.slice(-1)-4)*12;return 440*Math.pow(2,i/12)*2};
+function sndStart(k){
+  sndStop();const AC=window.AudioContext||window.webkitAudioContext;if(!AC){toast('Este móvil no puede reproducir sonidos aquí');return}
+  const ac=new AC(),m=ac.createGain();m.gain.value=0;m.connect(ac.destination);m.gain.linearRampToValueAtTime(SND.vol,ac.currentTime+2);
+  Object.assign(SND,{ac,master:m,nodes:[],k});
+  const loop=kind=>{const s=ac.createBufferSource();s.buffer=noiseBuf(ac,kind);s.loop=true;s.start();SND.nodes.push(s);return s};
+  if(['white','pink','brown'].includes(k))loop(k).connect(m);
+  else if(k==='waves'){const s=loop('brown'),g=ac.createGain();g.gain.value=.55;const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.09;lg.gain.value=.45;lfo.connect(lg);lg.connect(g.gain);lfo.start();SND.nodes.push(lfo);s.connect(g);g.connect(m)}
+  else if(k==='heart'){const s=loop('brown'),g=ac.createGain();g.gain.value=.35;s.connect(g);g.connect(m);
+    const beat=()=>{if(SND.ac!==ac)return;const t=ac.currentTime+.05;for(const [d,amp] of [[0,1],[.28,.7]]){const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(70,t+d);o.frequency.exponentialRampToValueAtTime(38,t+d+.15);og.gain.setValueAtTime(0,t+d);og.gain.linearRampToValueAtTime(amp,t+d+.02);og.gain.exponentialRampToValueAtTime(.001,t+d+.22);o.connect(og);og.connect(m);o.start(t+d);o.stop(t+d+.3)}};
+    beat();const iv=setInterval(beat,920);SND.nodes.push({stop:()=>clearInterval(iv)})}
+  else{const mel=MEL[k],bt=k==='brahms'?.42:.5;let t0=ac.currentTime+.3;
+    const play=()=>{if(SND.ac!==ac)return;let t=t0;for(const [n,d] of mel){const f=NF(n),o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.01;const g2=ac.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(.9,d*bt*1.6));o.start(t);o2.start(t);o.stop(t+2);o2.stop(t+2);t+=d*bt}
+      const len=t-t0;t0=t+2;setTimeout(play,(len+1)*1000)};play()}
+  SND.end=SND.min?Date.now()+SND.min*60000:0;if(SND.min)SND.timer=setTimeout(()=>sndStop(true),SND.min*60000);
+  SND.tick=setInterval(sndBar,15000);
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>SND.wl=w).catch(()=>{})}catch(e){}
+  sndBar();
+}
+function sndSave(){try{localStorage.setItem('tx_snd',JSON.stringify({vol:SND.vol,min:SND.min}))}catch(e){}}
+function sndBar(){let el=$('#sndbar');if(!SND.k){el&&el.remove();document.body.style.paddingBottom='';if($('#sndsheet'))paintSounds();return}
+  if(!el){el=document.createElement('div');el.id='sndbar';el.className='sndbar';document.body.appendChild(el)}document.body.style.paddingBottom='90px';
+  const S=SOUNDS.find(x=>x[0]===SND.k),left=SND.end?Math.max(0,Math.ceil((SND.end-Date.now())/60000)):0;
+  el.innerHTML=`<button data-sounds style="flex:1;text-align:start;color:#fff;min-height:44px;padding:0 6px">${S[1]} ${S[2]}${SND.end?` · ${left} min`:''}</button><button data-sndstop style="color:#fff;font-weight:700;padding:0 14px;background:#fff2">■ Parar</button>`;
+  if($('#sndsheet'))paintSounds();}
+function soundsSheet(){openSheet(`<div class="grab"></div><h3>🎶 Ruido blanco y nanas</h3><div id="sndsheet"></div><button class="ghost" data-close style="width:100%;margin-top:10px">Cerrar</button>`);paintSounds()}
+function paintSounds(){const el=$('#sndsheet');if(!el)return;
+  el.innerHTML=`<div class="sndgrid">${SOUNDS.map(([k,i,n,d])=>`<button data-snd="${k}" aria-pressed="${SND.k===k}"><span>${i}</span><b>${n}</b><i>${d}</i></button>`).join('')}</div>
+  ${SND.k?`<button class="btn" data-sndstop style="width:100%;margin-top:10px;background:var(--slp)">■ Parar</button>`:''}
+  <div class="lbl">Volumen</div><input type="range" id="sndvol" min="0.05" max="1" step="0.05" value="${SND.vol}" style="padding:0;min-height:36px;border:0;background:none">
+  <div class="lbl">Apagar solo</div><div class="chips">${[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[0,'No']].map(([v,n])=>`<button class="fc" data-sndmin="${v}" aria-pressed="${SND.min===v}">${n}</button>`).join('')}</div>
+  <p class="mut" style="margin:10px 0 0">Volumen bajo (como una ducha suave) y el móvil lejos de la cuna, a unos 2 metros. Al apagarse baja poco a poco. Deja la app abierta: con la pantalla bloqueada el móvil puede cortar el sonido.</p>`}
+document.addEventListener('input',ev=>{if(ev.target.id==='sndvol'){SND.vol=+ev.target.value;sndSave();if(SND.master){try{SND.master.gain.cancelScheduledValues(SND.ac.currentTime);SND.master.gain.setValueAtTime(SND.vol,SND.ac.currentTime)}catch(e){}}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SND.k&&!SND.wl){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>SND.wl=w).catch(()=>{})}catch(e){}}});
+
 function addSheet(t,e){
   const now=hhmm(Date.now()),edit=!!e;
   if(t==='diaper'){openSheet(`<div class="grab"></div><h3>${edit?'Editar pañal':'Pañal'}</h3><div class="opts" style="margin-top:10px">${[['pis','💧','Pis'],['caca','💩','Caca'],['ambos','💧💩','Los dos']].map(([k,i,n])=>`<button data-dt="${k}" aria-pressed="${e&&e.dt===k}"><span>${i}</span>${n}</button>`).join('')}</div>
     <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Nota (opcional)</div><input id="en" maxlength="80" value="${esc(e?e.note||'':'')}" placeholder="Ej: color, irritación…">
     <button class="btn" data-savedia="${e?e.id:''}" style="width:100%;margin-top:14px;${edit?'':'display:none'}">Guardar</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:'<p class="mut" style="margin:8px 0 0">Toca Pis, Caca o Los dos y se apunta al momento.</p>'}`);return}
   if(t==='sleep'){openSheet(`<div class="grab"></div><h3>${edit?'Editar sueño':'Sueño'}</h3>
-    ${!edit?`<button class="btn" data-startsleep style="width:100%;margin-top:10px;background:var(--slp)">😴 Se ha dormido ahora</button><div class="lbl" style="margin-top:16px">O apunta un sueño pasado</div>`:''}
+    ${!edit?`<button class="btn" data-startsleep style="width:100%;margin-top:10px;background:var(--slp)">😴 Se ha dormido ahora</button><button class="ghost" data-sounds style="width:100%;margin-top:8px">🎶 Ruido blanco y nanas</button><div class="lbl" style="margin-top:16px">O apunta un sueño pasado</div>`:''}
     <div class="row"><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Se durmió</span><input id="es" type="time" value="${e?hhmm(e.at):now}"></label><label style="flex:1"><span class="lbl" style="display:block;margin:0 0 4px">Se despertó</span><input id="ee" type="time" value="${e&&e.end?hhmm(e.end):''}"></label></div>
     <button class="ghost" data-savesleep="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar sueño'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
   if(t==='bath'){openSheet(`<div class="grab"></div><h3>Baño</h3><div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Nota (opcional)</div><input id="en" maxlength="80" value="${esc(e?e.note||'':'')}"><button class="btn" data-savebath="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'🛁 Apuntar baño'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
@@ -557,6 +671,12 @@ function addSheet(t,e){
   if(t==='pump'){openSheet(`<div class="grab"></div><h3>Sacaleches</h3><div class="lbl">Cantidad (ml)</div><div class="chips">${[30,60,90,120,150,200].map(m=>`<button class="fc" data-pml="${m}" aria-pressed="${e&&e.ml===m}">${m}</button>`).join('')}</div><input id="eml" type="number" inputmode="numeric" min="5" max="500" value="${e?e.ml||'':''}" style="margin-top:8px;max-width:160px">
     <div class="lbl">Pecho</div><div class="opts">${[['I','◀','Izquierdo'],['D','▶','Derecho'],['A','⇆','Los dos']].map(([s2,i,n])=>`<button data-side="${s2}" aria-pressed="${(e?e.side:'A')===s2}"><span>${i}</span>${n}</button>`).join('')}</div>
     <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><button class="btn" data-savepump="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'🥛 Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
+  if(t==='temp'){const sy=e&&e.sy||[];openSheet(`<div class="grab"></div><h3>🌡️ Temperatura y síntomas</h3>
+    <div class="lbl">Temperatura (°C)</div><input id="etc" type="number" inputmode="decimal" step="0.1" min="34" max="43" value="${e&&e.c?e.c:''}" placeholder="Ej: 37,8" style="max-width:160px"><div class="chips" style="margin-top:8px">${TMETH.map(([k,n])=>`<button class="fc" data-tm="${k}" aria-pressed="${(e?e.m:'axila')===k}">${n}</button>`).join('')}</div>
+    <div class="lbl">Síntomas (opcional)</div><div class="chips">${SYM.map(([k,i,n])=>`<button class="fc" data-sy="${k}" aria-pressed="${sy.includes(k)}">${i} ${n}</button>`).join('')}</div>
+    <div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Nota (opcional)</div><input id="en" maxlength="100" value="${esc(e?e.note||'':'')}" placeholder="Ej: le di el antitérmico que indicó el pediatra">
+    <div id="tadv">${tempAdvice(e&&e.c)}</div>
+    <button class="btn" data-savetemp="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'🌡️ Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
   if(t==='note'){openSheet(`<div class="grab"></div><h3>Nota</h3><div class="lbl">Hora</div><input id="et" type="time" value="${e?hhmm(e.at):now}"><div class="lbl">Qué ha pasado</div><textarea id="en" rows="3" maxlength="200" placeholder="Ej: vacuna de los 2 meses · pesa 5,2 kg · cólico por la tarde">${esc(e?e.note:'')}</textarea><button class="btn" data-savenote="${e?e.id:''}" style="width:100%;margin-top:12px">${edit?'Guardar':'Apuntar'}</button>${edit?`<button class="ghost" data-del="${e.id}" style="width:100%;margin-top:8px;color:#c0392b">Borrar</button>`:''}`);return}
   // toma
   const lb=lastOf(x=>x.t==='feed'&&x.kind==='breast'),nx=lb&&lb.side!=='A'?(lb.side==='I'?'D':'I'):'I';
@@ -678,6 +798,7 @@ const appUrl=()=>/github\.io$/.test(location.hostname)?location.origin+location.
 /* eventos */
 document.addEventListener('click',async ev=>{
   if(ev.target.id==='sheetbg'){closeSheet();return}
+  {const tg=ev.target.closest('[data-tooth]');if(tg){toothSheet(tg.dataset.tooth);return}}
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.close!==undefined){closeSheet();return}
   if(d.tt){ttab=d.tt;if(d.tt==='home')dayOff=0;renderGroup();scrollTo(0,0);return}
@@ -690,6 +811,19 @@ document.addEventListener('click',async ev=>{
   if(d.pml){$$('[data-pml]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#eml').value=d.pml;return}
   if(d.savepump!==undefined){const ml=parseInt($('#eml').value,10);if(!(ml>0)){toast('Pon los ml');return}const old=evs[d.savepump],p2={ml,side:selVal('data-side')||'A',at:atFrom($('#et').value,old&&old.at)};if(d.savepump)await patchEv(d.savepump,p2);else await putEv({id:rid(),t:'pump',by:me,...p2});closeSheet();toast('🥛 Apuntado');return}
   if(d.ped!==undefined){pedSheet();return}
+  if(d.sounds!==undefined){soundsSheet();return}
+  if(d.snd){if(SND.k===d.snd)sndStop();else sndStart(d.snd);paintSounds();return}
+  if(d.sndstop!==undefined){sndStop();return}
+  if(d.sndmin!==undefined){SND.min=+d.sndmin;sndSave();if(SND.k){clearTimeout(SND.timer);SND.end=SND.min?Date.now()+SND.min*60000:0;if(SND.min)SND.timer=setTimeout(()=>sndStop(true),SND.min*60000);sndBar()}else paintSounds();return}
+  if(d.tm){$$('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(d.sy){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');return}
+  if(d.savetemp!==undefined){const c=parseFloat(String($('#etc').value).replace(',','.')),sy=$$('[data-sy][aria-pressed="true"]').map(x=>x.dataset.sy);if(!(c>=34&&c<=43)&&!sy.length){toast('Pon la temperatura o algún síntoma');return}
+    const old=evs[d.savetemp],p2={c:c>=34&&c<=43?Math.round(c*10)/10:null,m:selVal('data-tm')||'axila',sy,note:$('#en').value.trim(),at:atFrom($('#et').value,old&&old.at)};
+    if(d.savetemp)await patchEv(d.savetemp,p2);else await putEv({id:rid(),t:'temp',by:me,...p2});
+    const a=ageDays();if(p2.c>=38&&a!==null&&a<91){$('#tadv').innerHTML=tempAdvice(p2.c);b.textContent='Apuntado ✓';b.disabled=true;toast('Apuntado. Llama al pediatra');return}
+    closeSheet();toast('🌡️ Apuntado');return}
+  if(d.savetooth){const v=$('#tdd').value||ymd(new Date());try{await setDoc(D('txg',gid,'teeth',d.savetooth),{id:d.savetooth,d:v})}catch(e){toast('No se pudo guardar');return}closeSheet();toast('🦷 ¡Apuntado!');return}
+  if(d.deltooth){try{await deleteDoc(D('txg',gid,'teeth',d.deltooth))}catch(e){}closeSheet();return}
   if(d.pedshare!==undefined){shareText(pedText(),'');return}
   if(d.pedprint!==undefined){document.body.classList.add('printing');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},50);return}
   if(d.delgr){await deleteDoc(D('txg',gid,'gr',d.delgr));return}
