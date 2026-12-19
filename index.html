@@ -128,6 +128,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 .sit{background:light-dark(#eaf7ef,#12301f);border-radius:12px;padding:8px 12px;font-weight:600}
 @media print{body.printing>*:not(#sheetbg){display:none!important}body.printing #sheetbg{position:static;background:none;display:block}body.printing .sheet{max-height:none;border-radius:0;box-shadow:none}body.printing .noprint{display:none!important}}
 .sgpic{position:relative;flex:0 0 92px;width:92px;height:77px;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.08)}.sgpic .sgart{width:100%;height:100%;display:block}.sgbig{position:fixed;inset:0;z-index:99;background:rgba(20,16,40,.6);display:grid;place-items:center;padding:20px}.sgbig>div{background:#fff;color:#2b2350;border-radius:22px;padding:18px;width:min(92vw,420px);text-align:center}.sgbig svg{width:100%;height:auto}.sgbig b{font-size:22px}.sgbig p{margin:6px 0 12px;color:#555}.sgbig button{border:0;background:#2b2350;color:#fff;border-radius:12px;padding:10px 26px;font:inherit;font-weight:700}.sgem{position:absolute;right:-4px;bottom:-4px;font-size:17px;background:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#sheet .who{width:28px;height:28px;min-width:28px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:14px;margin-right:8px}
 </style>
 </head>
 <body>
@@ -138,27 +139,53 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 <div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="Bienvenida"></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
-/* Versión de prueba: todo se guarda solo en este móvil (sin Firebase). */
-const VERSION='2026.12.19-2';
+/* Todo se guarda en este móvil; al compartir, pasa a Firebase (mismo proyecto que Cineclub y Rumbo). */
+const VERSION='2026.12.19-3';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
 const subs=[];
-const doc=(f,...p)=>({path:p.join('/'),id:p[p.length-1],k:'doc'});
-const collection=(f,...p)=>({path:p.join('/'),k:'col'});
-const where=(f,op,v)=>({f,op,v});
-const query=(c,...w)=>({path:c.path,k:'col',w});
+const Ldoc=(f,...p)=>({path:p.join('/'),id:p[p.length-1],k:'doc'});
+const Lcol=(f,...p)=>({path:p.join('/'),k:'col'});
+const Lwhere=(f,op,v)=>({f,op,v});
+const Lquery=(c,...w)=>({path:c.path,k:'col',w});
 const inCol=(cp,p)=>p.startsWith(cp+'/')&&!p.slice(cp.length+1).includes('/');
 const okW=(q,d)=>(q.w||[]).every(w=>w.op==='>='?d[w.f]>=w.v:w.op==='<'?d[w.f]<w.v:true);
 const cp=x=>JSON.parse(JSON.stringify(x));
 const snapDoc=r=>({exists:()=>r.path in STORE,data:()=>r.path in STORE?cp(STORE[r.path]):undefined,id:r.id,ref:r});
 const snapCol=q=>{const docs=Object.keys(STORE).filter(p=>inCol(q.path,p)&&okW(q,STORE[p])).map(p=>({id:p.split('/').pop(),data:()=>cp(STORE[p]),ref:{path:p,id:p.split('/').pop()}}));return {docs,forEach:f=>docs.forEach(f),size:docs.length}};
 const fire=()=>{persist();setTimeout(()=>subs.slice().forEach(s=>s.cb(s.r.k==='doc'?snapDoc(s.r):snapCol(s.r))),0)};
-const getDoc=async r=>snapDoc(r),getDocs=async q=>snapCol(q);
-const setDoc=async(r,d,o)=>{STORE[r.path]=o&&o.merge?{...(STORE[r.path]||{}),...cp(d)}:cp(d);fire()};
-const updateDoc=async(r,d)=>{if(!(r.path in STORE))throw {code:'not-found'};STORE[r.path]={...STORE[r.path],...cp(d)};fire()};
-const deleteDoc=async r=>{delete STORE[r.path];fire()};
-const onSnapshot=(r,cb)=>{const s={r,cb};subs.push(s);setTimeout(()=>cb(r.k==='doc'?snapDoc(r):snapCol(r)),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}};
+const LgetDoc=async r=>snapDoc(r),LgetDocs=async q=>snapCol(q);
+const LsetDoc=async(r,d,o)=>{STORE[r.path]=o&&o.merge?{...(STORE[r.path]||{}),...cp(d)}:cp(d);fire()};
+const LupdateDoc=async(r,d)=>{if(!(r.path in STORE))throw {code:'not-found'};STORE[r.path]={...STORE[r.path],...cp(d)};fire()};
+const LdeleteDoc=async r=>{delete STORE[r.path];fire()};
+const LonSnapshot=(r,cb)=>{const s={r,cb};subs.push(s);setTimeout(()=>cb(r.k==='doc'?snapDoc(r):snapCol(r)),0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}};
+
+/* nube (Firebase): solo si se ha compartido */
+let CLOUD=false,FB=null,fdb=null;try{CLOUD=localStorage.getItem('tx_cloud')==='1'}catch(e){}
+const FBV='10.12.2',FBCFG={apiKey:"AIzaSyDvldTl4FNr8FJVEvjiBJOavWmiKZZfYvw",authDomain:"cine-club-d7e27.firebaseapp.com",projectId:"cine-club-d7e27",storageBucket:"cine-club-d7e27.firebasestorage.app",messagingSenderId:"8457911412",appId:"1:8457911412:web:162f8222298d91500b2521"};
+async function loadFB(){
+  if(FB)return FB;
+  const u=m=>`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}.js`;
+  const [a,au,fs]=await Promise.all([import(u('app')),import(u('auth')),import(u('firestore'))]);
+  const app=a.initializeApp(FBCFG);
+  try{fdb=fs.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){fdb=fs.getFirestore(app)}
+  const auth=au.getAuth(app);
+  const user=await new Promise((res,rej)=>{let done=false;const un=au.onAuthStateChanged(auth,x=>{if(done)return;done=true;try{un&&un()}catch(e){}if(x)res(x);else au.signInAnonymously(auth).then(c=>res(c.user),rej)},rej)});
+  FB={...fs,uid:user.uid};return FB;
+}
+const doc=(f,...p)=>CLOUD?FB.doc(fdb,...p):Ldoc(f,...p);
+const collection=(f,...p)=>CLOUD?FB.collection(fdb,...p):Lcol(f,...p);
+const where=(f,op,v)=>CLOUD?FB.where(f,op,v):Lwhere(f,op,v);
+const query=(c,...w)=>CLOUD?FB.query(c,...w):Lquery(c,...w);
+const getDoc=r=>CLOUD?FB.getDoc(r):LgetDoc(r),getDocs=q=>CLOUD?FB.getDocs(q):LgetDocs(q);
+const setDoc=(r,d,o)=>CLOUD?(o?FB.setDoc(r,d,o):FB.setDoc(r,d)):LsetDoc(r,d,o);
+const updateDoc=(r,d)=>CLOUD?FB.updateDoc(r,d):LupdateDoc(r,d);
+const deleteDoc=r=>CLOUD?FB.deleteDoc(r):LdeleteDoc(r);
+const onSnapshot=(r,cb,er)=>CLOUD?FB.onSnapshot(r,cb,er):LonSnapshot(r,cb);
+const SUBS=['ev','gr','apt','night','shop','hito','sign','meta'];
+/* cambia un id por otro en todos los campos (para pasar de 'local' a la cuenta y al revés) */
+const swapId=(v,a,b)=>v===a?b:Array.isArray(v)?v.map(x=>swapId(x,a,b)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,swapId(x,a,b)])):v;
 const D=(...p)=>doc(null,...p),C=(...p)=>collection(null,...p);
 
 /* utilidades */
@@ -227,16 +254,19 @@ async function joinGroup(code){
 }
 
 /* ---------- bebé ---------- */
+async function seedShop(id){if(seedShop.d===id)return;seedShop.d=id;if(!CLOUD&&STORE['txg/'+id+'/shopinit'])return;
+  try{const s=await getDoc(D('txg',id,'meta','shop'));if(s.exists())return;await setDoc(D('txg',id,'meta','shop'),{id:'shop'});for(let i=0;i<SHOPDEF.length;i++)await setDoc(D('txg',id,'shop','s'+i),{id:'s'+i,n:SHOPDEF[i],st:'ok'})}catch(e){}}
+function hideShareTip(){try{return localStorage.getItem('tx_noshare')==='1'}catch(e){return false}}
 function stopSubs(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
 function openGroup(id){
   if(gid===id){renderGroup();return}
   stopSubs();gid=id;group=null;members={};evs={};dayOff=0;dayCache={};
   header(`<div class="in"><button class="rbtn" data-home aria-label="Volver">‹</button><h1>…</h1></div>`);$('#app').innerHTML='<p class="empty">Cargando…</p>';
-  const err=e=>{console.error(e);if(e&&e.code==='permission-denied'&&!group){$('#app').innerHTML=`<div class="empty"><p>No tienes acceso a este bebé. Pide el código y únete desde el inicio.</p><button class="ghost" data-forget="${esc(id)}">Quitar de mi lista</button></div>`}else toast('Problema de conexión')};
+  const err=e=>{console.error(e);if(e&&e.code==='permission-denied'&&!group){$('#app').innerHTML=`<div class="empty"><p>${CLOUD?'Ya no tienes acceso a este bebé compartido (o faltan las reglas de Firebase).':'No tienes acceso a este bebé.'}</p>${CLOUD?'<button class="ghost" data-golocal>Usar Txiki solo en este móvil</button>':''}</div>`}else toast('Problema de conexión')};
   unsubs.push(onSnapshot(D('txg',id),s=>{if(!s.exists()){$('#app').innerHTML='<p class="empty">Ya no existe.</p>';return}group=s.data();renderGroup()},err));
   unsubs.push(onSnapshot(C('txg',id,'members'),s=>{members={};s.forEach(d=>{const x=d.data();if(x&&x.id)members[x.id]=x});renderGroup()},err));
   const sub2=(name,set)=>unsubs.push(onSnapshot(C('txg',id,name),s=>{const o={};s.forEach(d=>{const x=d.data();if(x&&x.id)o[x.id]=x});set(o);renderGroup()},err));
-  sub2('gr',o=>grs=o);sub2('hito',o=>hitos=o);sub2('sign',o=>signs=o);sub2('apt',o=>apts=o);sub2('night',o=>nights=o);sub2('shop',o=>{shop=o;if(!Object.keys(o).length&&!STORE['txg/'+id+'/shopinit']){STORE['txg/'+id+'/shopinit']={id:'x'};SHOPDEF.forEach((n,i)=>{const sid='s'+i;STORE['txg/'+id+'/shop/'+sid]={id:sid,n,st:'ok'}});fire()}});
+  sub2('gr',o=>grs=o);sub2('hito',o=>hitos=o);sub2('sign',o=>signs=o);sub2('apt',o=>apts=o);sub2('night',o=>nights=o);sub2('shop',o=>{shop=o;if(!Object.keys(o).length)seedShop(id)});
   unsubs.push(onSnapshot(query(C('txg',id,'ev'),where('at','>=',dayStart(-7))),s=>{evs={};s.forEach(d=>{const x=d.data();if(x&&x.id)evs[x.id]=x});dayCache={};renderGroup()},err));
 }
 const EVL=()=>Object.values(evs);
@@ -263,7 +293,7 @@ function daySummary(off){
   return {bath:L.filter(x=>x.t==='bath').length,L:L.sort((a,b)=>b.at-a.at),feeds:feeds.length,ml:bo.reduce((a,x)=>a+(+x.ml||0),0),bmin:bf.reduce((a,x)=>a+((x.end||Date.now())-x.at),0),sl,pis:di.filter(x=>x.dt!=='caca').length,caca:di.filter(x=>x.dt!=='pis').length,dia:di.length};
 }
 function renderGroup(){
-  if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este grupo.</p><button class="ghost" data-forget="${esc(gid)}">Quitar de mi lista</button></div>`;return}
+  if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este bebé compartido.</p><button class="ghost" data-golocal>Usar Txiki solo en este móvil</button></div>`;return}
   const FOLD={dia:'📋 Día a día',salud:'🩺 Salud',crecer:'🌱 Crecer',casa:'🏠 Casa'};
   if(ttab==='home')header(`<div class="in"><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth)):''}</p>`);
   else header(`<div class="in"><button class="rbtn" data-tt="home" aria-label="Volver">‹</button><h1 style="font-size:28px">${FOLD[ttab]}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${esc(group.name)}${group.birth?' · '+esc(age(group.birth)):''}</p>`);
@@ -300,6 +330,7 @@ function renderGroup(){
    <button class="fold f3" data-tt="crecer"><span>🌱</span><b>Crecer</b><i>Guía por edad, hitos${hs?' ('+hs+')':''} y signos${sg?' ('+sg+')':''}</i></button>
    <button class="fold f4" data-tt="casa"><span>🏠</span><b>Casa</b><i>Turnos de noche y lista de cosas${falt?` · <u>${falt} por comprar</u>`:''}</i></button>
   </div>
+  ${!CLOUD&&!hideShareTip()?`<button class="note" data-gset="share" style="display:block;width:100%;text-align:start;margin-top:14px;border:0">👨‍👩‍👧 <b>¿Lo apuntáis los dos?</b> Compártelo con Ama o Aita y veréis lo mismo en los dos móviles al momento.</button>`:''}
   <p class="mut" style="text-align:center;margin:16px 0 0">Txiki es un diario, no da consejo médico. Si te preocupa algo, llama a tu pediatra; si es urgente, al 112.</p>`;
 }
 /* ---------- pestañas extra ---------- */
@@ -552,17 +583,90 @@ async function patchEv(id,p){try{await updateDoc(D('txg',gid,'ev',id),p)}catch(e
 function selVal(attr){const b=$(`[${attr}][aria-pressed="true"]`);return b?b.getAttribute(attr):null}
 
 /* ajustes */
-function groupSheet(){
+function groupSheet(focus){
   const adm=group.by===me,ms=Object.values(members).sort((a,b)=>a.at-b.at);
+  const RL={ama:'Ama',aita:'Aita',otro:'Otra persona'};
+  const meBox=`<div class="row" style="margin-top:6px"><input id="snm" placeholder="Tu nombre" maxlength="20" value="${esc(myName)}"></div><div class="chips" style="margin-top:8px">${['ama','aita','otro'].map(r=>`<button class="fc" data-role="${r}" aria-pressed="${myRole===r}">${RL[r]}</button>`).join('')}</div>`;
+  const share=CLOUD?`<div class="lbl">👨‍👩‍👧 Compartido</div>
+   <div class="card" style="margin-top:0;padding:12px"><div class="mut">Código</div><div class="row" style="align-items:center"><b class="disp" style="font-size:30px;letter-spacing:.14em;flex:1">${esc(group.code||'')}</b><button class="ghost" data-invite style="flex:0 0 auto">Enviar invitación</button></div>
+   <div class="mut" style="margin-top:8px">Quiénes apuntan</div>${ms.map(m=>`<div class="row" style="align-items:center;margin-top:6px">${whoTag(m.id)}<span style="flex:1">${esc(m.name||'Sin nombre')} <span class="mut">· ${RL[m.role]||''}${m.id===me?' (tú)':''}</span></span>${adm&&m.id!==me?`<button class="ghost" data-expel="${esc(m.id)}" style="flex:0 0 auto;min-height:36px">Quitar</button>`:''}</div>`).join('')}</div>
+   <div class="lbl">Tú</div>${meBox}<button class="ghost" data-saveme style="width:100%;margin-top:8px">Guardar mi nombre</button>`
+  :`<div class="lbl" id="shbox">👨‍👩‍👧 Compartir con Ama o Aita</div><p class="mut" style="margin:0 0 6px">Ahora todo está solo en este móvil. Al compartir, lo apuntado se sube a la nube y los dos veréis lo mismo al momento (también el cronómetro de la toma).</p>
+   ${meBox}
+   <button class="btn" data-goshare style="width:100%;margin-top:10px">Compartir ${esc(group.name)}</button>
+   <details style="margin-top:10px"><summary class="mut" style="cursor:pointer;min-height:36px">Me han pasado un código</summary>
+    <div class="row" style="margin-top:6px"><input id="jcode" placeholder="Código de 6 letras" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.12em"><button class="ghost" data-gojoin style="flex:0 0 auto">Unirme</button></div>
+    <p class="mut" id="jmsg" style="margin:6px 0 0">${Object.keys(evs).length?'Ojo: lo que hayas apuntado en este móvil no se junta; pasarás a ver lo del otro móvil (lo tuyo queda guardado aquí).':'Pasarás a ver y apuntar lo mismo que el otro móvil.'}</p></details>
+   ${!hideShareTip()?`<button class="ghost" data-noshare style="width:100%;margin-top:8px;min-height:40px">Ahora no (quitar el aviso del inicio)</button>`:''}`;
   openSheet(`<div class="grab"></div><h3>Ajustes</h3>
   <div class="lbl">Bebé</div><div class="row"><input id="sbn" value="${esc(group.name)}" maxlength="20"><input id="sbb" type="date" value="${esc(group.birth||'')}"></div><button class="ghost" data-savebaby style="width:100%;margin-top:8px">Guardar datos del bebé</button>
-  <div class="lbl">Copia de seguridad</div><p class="mut" style="margin:0 0 6px">Todo se guarda en este móvil. Haz una copia de vez en cuando por si cambias de móvil o borras la app.</p>
-  <div class="row"><button class="ghost" data-export>Guardar copia</button><label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;font-weight:500">Recuperar copia<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
-  <div style="display:grid;gap:8px;margin-top:16px"><button class="ghost" data-delgroup style="color:#c0392b">Borrar todos los datos de ${esc(group.name)}</button><button class="ghost" data-close>Cerrar</button></div>`);
+  ${share}
+  <div class="lbl">Copia de seguridad</div><p class="mut" style="margin:0 0 6px">${CLOUD?'Está en la nube y en los móviles. Aun así, puedes guardar una copia en un archivo.':'Todo se guarda en este móvil. Haz una copia de vez en cuando por si cambias de móvil o borras la app.'}</p>
+  <div class="row"><button class="ghost" data-export>Guardar copia</button>${CLOUD?'':`<label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;font-weight:500">Recuperar copia<input type="file" id="imp" accept="application/json,.json" hidden></label>`}</div>
+  <div style="display:grid;gap:8px;margin-top:16px">${CLOUD?`<button class="ghost" data-golocal="leave">Dejar de compartir en este móvil</button>`:''}${!CLOUD||adm?`<button class="ghost" data-delgroup style="color:#c0392b">Borrar todos los datos de ${esc(group.name)}</button>`:''}<button class="ghost" data-close>Cerrar</button></div>`);
+  if(focus==='share')setTimeout(()=>{const x=$('#shbox');x&&x.scrollIntoView({block:'start'})},60);
+}
+
+/* ---------- compartir ---------- */
+async function dumpAll(){/* todos los datos del bebé como {ruta: datos} */
+  if(!CLOUD){const o={};for(const p in STORE)o[p]=STORE[p];return o}
+  const o={};const g=await getDoc(D('txg',gid));if(g.exists())o['txg/'+gid]=g.data();
+  for(const cn of [...SUBS,'members']){const q=await getDocs(C('txg',gid,cn));q.forEach(d=>{o[`txg/${gid}/${cn}/${d.id}`]=d.data()})}
+  return o;
+}
+function fbErr(e){console.error(e);return e&&e.code==='permission-denied'?'Firebase no deja: faltan las reglas de Txiki (mira la página de descarga).':(e&&/fetch|import|network|unavailable/i.test(String(e.message||e.code||e)))?'Sin conexión. Prueba otra vez con internet.':'No se pudo ('+((e&&e.code)||'error')+').'}
+function readMe(){const v=(($('#snm')||{}).value||'').trim();if(!v){const x=$('#snm');x&&x.focus();toast('Pon tu nombre');return false}myName=v;saveMe();return true}
+async function goShare(b){
+  if(!readMe())return;b.disabled=true;b.textContent='Subiendo…';
+  try{
+    const F=await loadFB(),uid=F.uid,g=gid,base=STORE['txg/'+g]||{id:g,name:group.name,birth:group.birth||''};
+    let code=mkCode();for(let i=0;i<5;i++){const s=await F.getDoc(F.doc(fdb,'txcodes',code));if(!s.exists())break;code=mkCode()}
+    await F.setDoc(F.doc(fdb,'txg',g),{...swapId(base,'local',uid),id:g,code,by:uid,at:base.at||Date.now()});
+    await F.setDoc(F.doc(fdb,'txg',g,'members',uid),{id:uid,name:myName,role:myRole,at:Date.now()});
+    await F.setDoc(F.doc(fdb,'txcodes',code),{g,by:uid});
+    await F.setDoc(F.doc(fdb,'users',uid,'txgroups',g),{id:g,name:base.name||'Bebé',code});
+    const pre='txg/'+g+'/',paths=Object.keys(STORE).filter(p=>p.startsWith(pre)&&!p.startsWith(pre+'members/'));
+    let bt=F.writeBatch(fdb),n=0,done=0;
+    for(const p of paths){let parts=p.split('/');if(parts.length===3&&parts[2]==='shopinit')parts=['txg',g,'meta','shop'];if(parts.length!==4)continue;
+      bt.set(F.doc(fdb,...parts),swapId(STORE[p],'local',uid));n++;if(n>=400){await bt.commit();done+=n;b.textContent=`Subiendo… ${done}`;bt=F.writeBatch(fdb);n=0}}
+    if(n)await bt.commit();
+    try{localStorage.setItem('tx_cloud','1');localStorage.setItem('tx_cgid',g);localStorage.setItem('tx_shared_at',String(Date.now()))}catch(e){}
+    location.hash='g-'+g;location.reload();
+  }catch(e){b.disabled=false;b.textContent='Compartir '+group.name;toast(fbErr(e))}
+}
+async function goJoin(b){
+  const code=(($('#jcode')||{}).value||'').trim().toUpperCase(),jm=$('#jmsg');
+  if(code.length!==6){toast('El código tiene 6 letras');return}if(!readMe())return;
+  b.disabled=true;jm.textContent='Buscando…';
+  try{
+    const F=await loadFB(),uid=F.uid;const c=await F.getDoc(F.doc(fdb,'txcodes',code));
+    if(!c.exists()){jm.textContent='No hay ningún bebé con ese código. Revisa las letras.';b.disabled=false;return}
+    const g=c.data().g;await F.setDoc(F.doc(fdb,'txg',g,'members',uid),{id:uid,name:myName,role:myRole,at:Date.now()},{merge:true});
+    const gd=(await F.getDoc(F.doc(fdb,'txg',g))).data()||{};await F.setDoc(F.doc(fdb,'users',uid,'txgroups',g),{id:g,name:gd.name||'Bebé',code});
+    try{localStorage.setItem('tx_cloud','1');localStorage.setItem('tx_cgid',g)}catch(e){}
+    location.hash='g-'+g;location.reload();
+  }catch(e){b.disabled=false;jm.textContent=fbErr(e)}
+}
+async function goLocal(b,leave){/* vuelve a usar Txiki solo en este móvil, con una copia de lo compartido */
+  if(leave&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Se guarda una copia aquí y deja de sincronizarse. ¿Seguro?';return}
+  b.disabled=true;
+  try{
+    if(gid&&group){const all=await dumpAll(),uid=me;
+      for(const p of Object.keys(STORE))if(p.startsWith('txg/'+gid))delete STORE[p];
+      for(const p in all){if(p.startsWith(`txg/${gid}/members/`))continue;STORE[p]=swapId(all[p],uid,'local')}
+      STORE['txg/'+gid]={...STORE['txg/'+gid],code:'',by:'local'};
+      STORE[`txg/${gid}/members/local`]={id:'local',name:myName,role:myRole,at:Date.now()};
+      for(const m of Object.values(members))if(m.id!==uid)STORE[`txg/${gid}/members/${m.id}`]=m;/* para que se vea quién apuntó qué */
+      STORE['users/local/txgroups/'+gid]={id:gid,name:group.name,code:''};persist();
+      if(leave){try{await deleteDoc(D('txg',gid,'members',uid));await deleteDoc(D('users',uid,'txgroups',gid))}catch(e){}}
+    }
+  }catch(e){console.error(e)}
+  try{localStorage.setItem('tx_cloud','0');if(gid)localStorage.setItem('tx_last',gid)}catch(e){}
+  location.reload();
 }
 
 /* bienvenida */
-const INTRO=[{i:'👶',h:'Bienvenidos a Txiki',p:'El diario del bebé: tomas, pañales y sueño, siempre a mano.'},{i:'🍼',h:'Un toque y listo',p:'Botones grandes para usar con una mano a las 3 de la mañana. Cronómetro de pecho y de sueño.'},{i:'📊',h:'Todo de un vistazo',p:'Pon el nombre y la fecha de nacimiento del bebé y empieza a apuntar. Más adelante podréis compartirlo entre los dos móviles.'}];
+const INTRO=[{i:'👶',h:'Bienvenidos a Txiki',p:'El diario del bebé: tomas, pañales y sueño, siempre a mano.'},{i:'🍼',h:'Un toque y listo',p:'Botones grandes para usar con una mano a las 3 de la mañana. Cronómetro de pecho y de sueño.'},{i:'📊',h:'Todo de un vistazo',p:'Pon el nombre y la fecha de nacimiento del bebé y empieza a apuntar. Desde ⋯ podéis compartirlo entre los dos móviles.'}];
 let isl=0;
 function showIntro(){isl=0;$('#intro').classList.add('on');paintIntro()}
 function paintIntro(){const s=INTRO[isl],last=isl===INTRO.length-1;$('#intro').innerHTML=`<div class="itop"><button class="iskip" data-iend>Saltar</button></div><div class="islide"><div class="iicon">${s.i}</div><h2>${s.h}</h2><p>${s.p}</p></div><div class="ibot"><div class="idots">${INTRO.map((_,i)=>`<i class="${i===isl?'on':''}"></i>`).join('')}</div><button class="btn" data-inext>${last?'Empezar':'Siguiente'}</button></div>`}
@@ -602,11 +706,16 @@ document.addEventListener('click',async ev=>{
   if(d.iend!==undefined){endIntro();return}
   if(d.intro!==undefined){showIntro();return}
   if(d.shareapp!==undefined){shareText('👶 Mira Txiki: apuntamos las tomas, los pañales y el sueño del bebé entre los dos, en tiempo real. Gratis y sin registrarse',appUrl());return}
-  if(d.role){myRole=d.role;saveMe();$$('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(d.role){myRole=d.role;saveMe();$$('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(gid&&members[me])setDoc(D('txg',gid,'members',me),{role:myRole},{merge:true}).catch(()=>{});return}
   if(d.g){location.hash='g-'+d.g;return}
   if(d.home!==undefined){location.hash='';return}
   if(d.forget){try{await deleteDoc(D('users',me,'txgroups',d.forget))}catch(e){}groups=groups.filter(g=>g.id!==d.forget);location.hash='';return}
-  if(d.gset!==undefined){groupSheet();return}
+  if(d.gset!==undefined){groupSheet(d.gset);return}
+  if(d.goshare!==undefined){goShare(b);return}
+  if(d.gojoin!==undefined){goJoin(b);return}
+  if(d.golocal!==undefined){goLocal(b,d.golocal==='leave');return}
+  if(d.noshare!==undefined){try{localStorage.setItem('tx_noshare','1')}catch(e){}closeSheet();renderGroup();return}
+  if(d.saveme!==undefined){if(!readMe())return;try{await setDoc(D('txg',gid,'members',me),{id:me,name:myName,role:myRole,at:(members[me]||{}).at||Date.now()},{merge:true});toast('Guardado')}catch(e){toast('No se pudo guardar')}return}
   if(d.day){dayOff=Math.min(0,dayOff+(+d.day));renderGroup();if(dayOff<-7)loadDay(dayOff);return}
   if(d.add){if(d.add==='sleep'){const rs=running('sleep');if(rs){await patchEv(rs.id,{end:Date.now()});toast('🌞 Despierto: '+dur(Date.now()-rs.at)+' de sueño');return}}addSheet(d.add);return}
   if(d.ed){const e=evs[d.ed];if(e)addSheet(e.t,e);return}
@@ -629,16 +738,16 @@ document.addEventListener('click',async ev=>{
     if(d.savesleep)await patchEv(d.savesleep,{at,end:en});else await putEv({id:rid(),t:'sleep',at,end:en,by:me});closeSheet();toast('Sueño apuntado');return}
   if(d.savenote!==undefined){const n=$('#en').value.trim();if(!n)return;const old=evs[d.savenote],at=atFrom($('#et').value,old&&old.at);if(d.savenote)await patchEv(d.savenote,{note:n,at});else await putEv({id:rid(),t:'note',note:n,at,by:me});closeSheet();return}
   if(d.del){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro? Toca otra vez';return}try{await deleteDoc(D('txg',gid,'ev',d.del))}catch(e){toast('No se pudo borrar')}closeSheet();return}
-  if(d.export!==undefined){const txt=JSON.stringify({app:'txiki',v:VERSION,at:new Date().toISOString(),data:STORE});const name=`txiki-copia-${ymd(new Date())}.json`;
+  if(d.export!==undefined){let data;try{data=await dumpAll()}catch(e){toast('No se pudo leer todo');return}if(CLOUD)data=Object.fromEntries(Object.entries(data).map(([p,v])=>[p,swapId(v,me,'local')]));const txt=JSON.stringify({app:'txiki',v:VERSION,at:new Date().toISOString(),data});const name=`txiki-copia-${ymd(new Date())}.json`;
     try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Txiki'});return}}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Copia descargada');return}
-  if(d.invite!==undefined){shareText(`👶 Únete a ${group.name} en Txiki para apuntar juntos tomas, pañales y sueño. Código: ${group.code}`,appUrl());return}
+  if(d.invite!==undefined){shareText(`👶 Únete a ${group.name} en Txiki para apuntar juntos tomas, pañales y sueño.\n1. Abre la app y añádela a la pantalla de inicio.\n2. Toca ⋯ → «Me han pasado un código».\nCódigo: ${group.code}`,appUrl());return}
   if(d.savebaby!==undefined){const n=$('#sbn').value.trim();if(!n)return;try{await updateDoc(D('txg',gid),{name:n,birth:$('#sbb').value||''});await setDoc(D('users',me,'txgroups',gid),{id:gid,name:n,code:group.code});toast('Guardado')}catch(e){toast('No se pudo guardar')}return}
   if(d.expel){try{await deleteDoc(D('txg',gid,'members',d.expel));toast('Quitado')}catch(e){toast('No se pudo')}groupSheet();return}
   if(d.leave!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro?';return}try{await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('users',me,'txgroups',gid))}catch(e){}closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
   if(d.delgroup!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='Se borra todo y no se puede recuperar. Toca otra vez';return}
-    try{for(const cn of ['ev','gr','apt','night','shop','hito','sign']){const q2=await getDocs(C('txg',gid,cn));for(const x of q2.docs)await deleteDoc(x.ref)}delete STORE['txg/'+gid+'/shopinit'];const mq=await getDocs(C('txg',gid,'members'));for(const x of mq.docs)if(x.id!==me)await deleteDoc(x.ref);await deleteDoc(D('txcodes',group.code));await deleteDoc(D('users',me,'txgroups',gid));await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('txg',gid))}catch(e){console.error(e);toast('No se pudo borrar todo')}
-    closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
+    try{for(const cn of SUBS){const q2=await getDocs(C('txg',gid,cn));for(const x of q2.docs)await deleteDoc(x.ref)}if(!CLOUD)delete STORE['txg/'+gid+'/shopinit'];const mq=await getDocs(C('txg',gid,'members'));for(const x of mq.docs)if(x.id!==me)await deleteDoc(x.ref);await deleteDoc(D('txcodes',group.code));await deleteDoc(D('users',me,'txgroups',gid));await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('txg',gid))}catch(e){console.error(e);toast('No se pudo borrar todo')}
+    closeSheet();if(CLOUD){for(const p of Object.keys(STORE))if(p.startsWith('txg/'+gid)||p==='users/local/txgroups/'+gid)delete STORE[p];persist();try{localStorage.setItem('tx_cloud','0');localStorage.removeItem('tx_last')}catch(e){}location.hash='';location.reload();return}groups=groups.filter(g=>g.id!==gid);location.hash='';return}
 });
 document.addEventListener('change',async ev=>{
   if(ev.target.dataset&&ev.target.dataset.hitod){const k=ev.target.dataset.hitod,v=ev.target.value;if(!v)return;const cur=hitos[k];await setDoc(D('txg',gid,'hito',k),cur&&cur.custom?{...cur,d:v}:{id:k,d:v});toast('⭐ ¡Apuntado!');return}
@@ -678,10 +787,18 @@ async function checkUpdate(first){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(gid&&group)renderGroup()}});
 
 $('#foot').innerHTML=`Txiki · v${VERSION}`;
+if(CLOUD){
+  $('#foot').innerHTML=`Txiki · v${VERSION} · compartido`;
+  $('#app').innerHTML='<p class="empty">Conectando…</p>';
+  let cg=null;try{cg=localStorage.getItem('tx_cgid')}catch(e){}
+  try{await loadFB();me=FB.uid;if(cg)location.hash='g-'+cg;route()}
+  catch(e){console.error(e);$('#app').innerHTML=`<div class="empty"><p>Sin conexión con la nube. Revisa internet y vuelve a intentarlo.</p><button class="btn" onclick="location.reload()">Reintentar</button><button class="ghost" data-golocal style="margin-top:8px">Usar solo en este móvil</button></div>`}
+}else{
 renderHome();
 me='local';
 if(!Object.keys(STORE).some(p=>/^txg\/[^/]+$/.test(p))){const id=rid();STORE['txg/'+id]={id,name:'Bebé',birth:'',code:'',by:me,at:Date.now()};STORE['txg/'+id+'/members/'+me]={id:me,name:myName||'',role:myRole,at:Date.now()};STORE['users/'+me+'/txgroups/'+id]={id,name:'Bebé',code:''};persist();location.hash='g-'+id}
 if(!location.hash){let last=null;try{last=localStorage.getItem('tx_last')}catch(e){}if(!last){const g=Object.keys(STORE).find(p=>/^txg\/[^/]+$/.test(p));if(g)last=g.split('/')[1]}if(last&&STORE['txg/'+last])location.hash='g-'+last;else route()}else route();
+}
 checkUpdate(true);
 
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sgbig]');if(t){const s=SIGNOS.find(x=>x[0]===t.dataset.sgbig);if(!s)return;const o=document.createElement('div');o.className='sgbig';o.innerHTML=`<div>${signSvg(s[0])}<b>${s[1]} ${s[2]}</b><p>${esc(s[3])}</p><button>Cerrar</button></div>`;o.onclick=()=>o.remove();document.body.appendChild(o);}});
