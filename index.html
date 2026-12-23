@@ -131,6 +131,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 #sheet .who{width:28px;height:28px;min-width:28px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:14px;margin-right:8px}
 .sndgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.sndgrid button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:start;display:grid;gap:2px}.sndgrid button span{font-size:24px}.sndgrid button i{font-style:normal;font-size:12px;color:var(--mut)}.sndgrid button[aria-pressed=true]{border-color:var(--slp);background:light-dark(#ece9ff,#2a2450)}
 .sndbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;max-width:600px;margin:0 auto;display:flex;gap:6px;align-items:center;background:#6c63c9;color:#fff;border-radius:18px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.pbar{height:12px;border-radius:99px;background:light-dark(#eee6ff,#2a2450);margin-top:14px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e07a5f,#6c63c9)}.pcur{outline:3px solid var(--acc);outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -142,7 +143,7 @@ body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 /* Todo se guarda en este móvil; al compartir, pasa a Firebase (mismo proyecto que Cineclub y Rumbo). */
-const VERSION='2026.12.19-5';
+const VERSION='2026.12.23-1';
 const APP_URL='https://arizalex21.github.io/Txiki/';
 const KEY='txiki_v1';let STORE={};try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){toast('No se pudo guardar en el móvil')}};
@@ -297,14 +298,17 @@ function daySummary(off){
 }
 function renderGroup(){
   if(!group||!gid)return;if(Object.keys(members).length&&!members[me]){$('#app').innerHTML=`<div class="empty"><p>Ya no estás en este bebé compartido.</p><button class="ghost" data-golocal>Usar Txiki solo en este móvil</button></div>`;return}
-  const FOLD={dia:'📋 Día a día',salud:'🩺 Salud',crecer:'🌱 Crecer',casa:'🏠 Casa'};
-  if(ttab==='home')header(`<div class="in"><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.birth?esc(age(group.birth)):''}</p>`);
-  else header(`<div class="in"><button class="rbtn" data-tt="home" aria-label="Volver">‹</button><h1 style="font-size:28px">${FOLD[ttab]}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${esc(group.name)}${group.birth?' · '+esc(age(group.birth)):''}</p>`);
+  const FOLD={dia:'📋 Día a día',salud:group.preg?'🩺 Citas':'🩺 Salud',crecer:'🌱 Crecer',casa:'🏠 Casa',emb:'🤰 Semana a semana'};
+  if(group.preg&&!['home','salud','casa','emb'].includes(ttab))ttab='home';
+  if(ttab==='home')header(`<div class="in"><h1>${esc(group.name)}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${group.preg?esc(pregSub()):group.birth?esc(age(group.birth)):''}</p>`);
+  else header(`<div class="in"><button class="rbtn" data-tt="home" aria-label="Volver">‹</button><h1 style="font-size:28px">${FOLD[ttab]}</h1><button class="rbtn" data-gset aria-label="Ajustes">⋯</button></div><p class="sub">${esc(group.name)}${group.preg?' · '+esc(pregSub()):group.birth?' · '+esc(age(group.birth)):''}</p>`);
   const lf=lastOf(e=>e.t==='feed'),ld=lastOf(e=>e.t==='diaper'),rs=running('sleep'),rf=running('feed'),lsEnd=lastOf(e=>e.t==='sleep'&&e.end);
   const lastBreast=lastOf(e=>e.t==='feed'&&e.kind==='breast'),next=lastBreast&&lastBreast.side!=='A'?(lastBreast.side==='I'?'D':'I'):null;
   const S=daySummary(dayOff),dayLab=dayOff===0?'Hoy':dayOff===-1?'Ayer':new Date(dayStart(dayOff)).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'});
   const bars=[];for(let i=-6;i<=0;i++){const x=daySummary(i);bars.push({l:'LMXJVSD'[(new Date(dayStart(i)).getDay()+6)%7],h:x.sl/36e5,f:x.feeds})}
   const mx=Math.max(12,...bars.map(b=>b.h));
+  if(group.preg&&ttab==='home'){$('#app').innerHTML=pregHome();return}
+  if(ttab==='emb'){$('#app').innerHTML=embView();return}
   if(ttab==='salud'||ttab==='crecer'||ttab==='casa'){$('#app').innerHTML=(ttab==='salud'?saludView():ttab==='crecer'?crecerView():casaView());return}
   if(ttab==='dia'){$('#app').innerHTML=`<div class="mini4"><button data-add="bath"><span>🛁</span>Baño</button><button data-add="med"><span>💊</span>Medicina</button><button data-add="pump"><span>🥛</span>Sacaleches</button><button data-add="note"><span>📝</span>Nota</button><button data-add="temp"><span>🌡️</span>Fiebre</button><button data-sounds><span>🎶</span>Sonidos</button></div>
   <div class="daynav"><button class="ghost" data-day="-1" aria-label="Día anterior">‹</button><h3 style="text-transform:capitalize">${esc(dayLab)}</h3><button class="ghost" data-day="1" aria-label="Día siguiente" ${dayOff>=0?'disabled':''}>›</button></div>
@@ -376,9 +380,9 @@ function saludView(){
   const G=Object.values(grs).sort((a,b)=>b.d.localeCompare(a.d)),A=Object.values(apts).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))),t=ymd(new Date());
   const up=A.filter(a=>!a.done&&a.d>=t),past=A.filter(a=>a.done||a.d<t).reverse();
   const inD=d=>{const n=Math.round((new Date(d+'T12:00')-new Date(t+'T12:00'))/864e5);return n===0?'hoy':n===1?'mañana':`en ${n} días`};
-  return `<button class="btn" data-ped style="width:100%;margin-top:14px;background:var(--slp)">🩺 Resumen para el pediatra</button>
-  ${feverCard()}
-  <section class="card"><h3>Peso y talla</h3>
+  return `${group.preg?pregCitasCard():`<button class="btn" data-ped style="width:100%;margin-top:14px;background:var(--slp)">🩺 Resumen para el pediatra</button>
+  ${feverCard()}`}
+  ${group.preg?'':`  <section class="card"><h3>Peso y talla</h3>
   <form id="fGr" style="display:grid;gap:8px;margin-top:8px"><div class="row"><label class="fl">Fecha<input id="gd" type="date" value="${t}" required></label><label class="fl">Peso (kg)<input id="gk" type="number" inputmode="decimal" step="0.01" min="1" max="30" placeholder="Ej: 4,35"></label></div>
   <div class="row"><label class="fl">Talla (cm)<input id="gc" type="number" inputmode="decimal" step="0.1" min="30" max="120" placeholder="Ej: 54,5"></label><label class="fl">Cabeza (cm, opcional)<input id="gh" type="number" inputmode="decimal" step="0.1" min="25" max="60"></label></div>
   <button class="ghost" style="min-height:46px">＋ Guardar medida</button></form>
@@ -386,14 +390,14 @@ function saludView(){
   ${G.filter(g=>g.cm).length?`<div class="lbl">Talla</div>${lineChart(G.filter(g=>g.cm).map(g=>({d:g.d,v:g.cm})),v=>Math.round(v*10)/10+' cm','#6c63c9')}`:''}
   ${G.length?G.map(g=>`<div class="hrow"><span style="flex:1"><b>${fmtDay(g.d)}</b> <span class="mut">${[g.kg?kg1(g.kg)+' kg':'',g.cm?String(g.cm).replace('.',',')+' cm':'',g.hd?'cabeza '+String(g.hd).replace('.',',')+' cm':''].filter(Boolean).join(' · ')}</span></span><button class="x" data-delgr="${g.id}" aria-label="Borrar">×</button></div>`).join(''):''}
   <p class="mut" style="margin:6px 0 0">Apunta lo que os dan en cada revisión. El percentil te lo dirá tu pediatra.</p></section>
-  ${teethCard()}
+  ${teethCard()}`}
   <section class="card"><h3>Citas y vacunas</h3>
   <form id="fAp" style="display:grid;gap:8px;margin-top:8px"><div class="chips">${[['revision','🩺 Revisión'],['vacuna','💉 Vacuna'],['otra','📌 Otra']].map(([k,n],i)=>`<button type="button" class="fc" data-apt="${k}" aria-pressed="${i===0}">${n}</button>`).join('')}</div>
-  <div class="row"><input id="ad" type="date" value="${t}" required><input id="ah" type="time"></div><input id="at" maxlength="80" placeholder="Ej: revisión de los 2 meses · vacunas de los 2 meses">
+  <div class="row"><input id="ad" type="date" value="${t}" required><input id="ah" type="time"></div><input id="at" maxlength="80" placeholder="${group.preg?'Ej: ecografía de la semana 20':'Ej: revisión de los 2 meses · vacunas de los 2 meses'}">
   <button class="ghost" style="min-height:46px">＋ Añadir cita</button></form>
   ${up.length?`<div class="lbl">Próximas</div>${up.map(a=>`<div class="hrow"><span class="aic">${a.ty==='vacuna'?'💉':a.ty==='revision'?'🩺':'📌'}</span><span style="flex:1"><b>${esc(a.txt||({vacuna:'Vacuna',revision:'Revisión',otra:'Cita'})[a.ty])}</b><span class="mut" style="display:block">${fmtDay(a.d)}${a.h?' · '+a.h:''} · ${inD(a.d)}</span></span><button class="ghost" data-aptok="${a.id}" style="flex:0 0 auto;min-height:38px">✓ Hecha</button><button class="x" data-delapt="${a.id}" aria-label="Borrar">×</button></div>`).join('')}`:'<p class="mut">Sin citas próximas.</p>'}
   ${past.length?`<details><summary class="mut">Pasadas (${past.length})</summary>${past.map(a=>`<div class="hrow"><span class="aic">${a.ty==='vacuna'?'💉':a.ty==='revision'?'🩺':'📌'}</span><span style="flex:1">${esc(a.txt||a.ty)} <span class="mut">· ${fmtDay(a.d)}${a.done?' ✓':''}</span></span><button class="x" data-delapt="${a.id}" aria-label="Borrar">×</button></div>`).join('')}</details>`:''}
-  <p class="mut" style="margin:6px 0 0">El calendario de revisiones y vacunas cambia según la comunidad: apúntalas como te las den en tu centro de salud.</p></section>`;
+  <p class="mut" style="margin:6px 0 0">${group.preg?'Las citas del embarazo cambian según el hospital y la comunidad':'El calendario de revisiones y vacunas cambia según la comunidad'}: apúntalas como te las den en tu centro de salud.</p></section>`;
 }
 function pedSummary(){
   const rows=[];for(let i=-7;i<=-1;i++){const x=daySummary(i);rows.push({d:new Date(dayStart(i)),x})}
@@ -442,19 +446,20 @@ function guiaView(){
 
 /* casa: turnos de noche y lista */
 const SHOPDEF=['Pañales','Toallitas','Crema del culete','Suero fisiológico','Gasas','Jabón de bebé','Bodies','Discos de lactancia','Bolsas para leche materna','Leche de fórmula'];
+const BOLSA=['Bolsa: pijamas o camisones abiertos','Bolsa: sujetador de lactancia','Bolsa: compresas de posparto','Bolsa: bragas desechables','Bolsa: neceser y zapatillas','Bolsa: cargador del móvil','Bolsa: bodies y pijamas del bebé','Bolsa: gorrito y calcetines','Bolsa: ropa para salir del hospital','Bolsa: DNI, tarjeta sanitaria y papeles del embarazo','Silla de coche (grupo 0)'];
 function casaView(){
   const t=new Date();if(t.getHours()<12)t.setDate(t.getDate()-1);const tn=ymd(t),N=nights[tn]||{};
   const last=[];for(let i=0;i<7;i++){const d=new Date(t);d.setDate(d.getDate()-i);const k=ymd(d);last.push([k,nights[k]||{}])}
   const cnt={ama:0,aita:0};last.forEach(([k,n])=>{if(n.w==='ama')cnt.ama++;if(n.w==='aita')cnt.aita++;if(n.w==='ambos'){cnt.ama++;cnt.aita++}});
   const prev=last.slice(1).find(([k,n])=>n.w&&n.w!=='ambos'),sug=prev?(prev[1].w==='ama'?'aita':'ama'):null;
   const S=Object.values(shop).sort((a,b)=>({nada:0,poco:1,ok:2}[a.st]-{nada:0,poco:1,ok:2}[b.st])||a.n.localeCompare(b.n)),falt=S.filter(x=>x.st!=='ok');
-  return `<section class="card"><h3>Turnos de noche</h3><p class="mut" style="margin:2px 0 0">Noche del ${fmtDay(tn)}${sug&&!N.w?` · le tocaría a <b>${sug==='ama'?'Ama':'Aita'}</b>`:''}</p>
+  return `${group.preg?`${Object.values(shop).some(x=>/^Bolsa:/.test(x.n))?'':`<button class="btn" data-bolsa style="width:100%;margin-top:14px">🎒 Añadir la bolsa del hospital a la lista</button>`}`:`<section class="card"><h3>Turnos de noche</h3><p class="mut" style="margin:2px 0 0">Noche del ${fmtDay(tn)}${sug&&!N.w?` · le tocaría a <b>${sug==='ama'?'Ama':'Aita'}</b>`:''}</p>
   <div class="lbl">¿Quién se levanta?</div><div class="chips">${[['ama','Ama'],['aita','Aita'],['ambos','Los dos'],['nadie','Nadie 🎉']].map(([k,n])=>`<button class="fc" data-nw="${k}" aria-pressed="${N.w===k}">${n}</button>`).join('')}</div>
   <div class="lbl">¿Cuánto habéis dormido? (horas)</div><div class="row"><label class="fl">Ama<input id="nha" type="number" inputmode="decimal" step="0.5" min="0" max="14" value="${N.ha??''}"></label><label class="fl">Aita<input id="nhb" type="number" inputmode="decimal" step="0.5" min="0" max="14" value="${N.hb??''}"></label></div>
   <button class="ghost" data-nsave style="width:100%;margin-top:8px">Guardar horas</button>
   <div class="lbl">Últimas 7 noches</div><table class="ptab"><thead><tr><th>Noche</th><th>Se levanta</th><th>Ama</th><th>Aita</th></tr></thead><tbody>${last.map(([k,n])=>`<tr><td>${fmtDay(k)}</td><td>${({ama:'Ama',aita:'Aita',ambos:'Los dos',nadie:'Nadie'})[n.w]||'–'}</td><td>${n.ha!=null?String(n.ha).replace('.',',')+' h':'–'}</td><td>${n.hb!=null?String(n.hb).replace('.',',')+' h':'–'}</td></tr>`).join('')}</tbody></table>
   <p class="mut" style="margin:6px 0 0">Esta semana: Ama ${cnt.ama} ${cnt.ama===1?'noche':'noches'} · Aita ${cnt.aita} ${cnt.aita===1?'noche':'noches'}.</p></section>
-  <section class="card"><div class="wodh" style="display:flex;align-items:center"><h3 style="flex:1">Lista de cosas</h3>${falt.length?`<span class="pill">${falt.length} por comprar</span>`:''}</div>
+`}  <section class="card"><div class="wodh" style="display:flex;align-items:center"><h3 style="flex:1">Lista de cosas</h3>${falt.length?`<span class="pill">${falt.length} por comprar</span>`:''}</div>
   ${S.map(x=>`<div class="hrow"><span style="flex:1">${esc(x.n)}</span><span class="tri">${[['ok','✓'],['poco','Poco'],['nada','✕']].map(([k,l])=>`<button data-sh="${x.id}|${k}" aria-pressed="${x.st===k}" class="t-${k}">${l}</button>`).join('')}</span><button class="x" data-shdel="${x.id}" aria-label="Quitar">×</button></div>`).join('')}
   <form id="fSh" class="row" style="margin-top:10px"><input id="shn" placeholder="Añadir (ej: chupetes)" maxlength="40"><button class="ghost" style="flex:0 0 auto">＋</button></form>
   ${falt.length?`<button class="btn" data-shshare style="width:100%;margin-top:10px">🛒 Compartir lo que falta</button>`:''}</section>`;
@@ -660,6 +665,87 @@ function paintSounds(){const el=$('#sndsheet');if(!el)return;
 document.addEventListener('input',ev=>{if(ev.target.id==='sndvol'){SND.vol=+ev.target.value;sndSave();if(SND.master){try{SND.master.gain.cancelScheduledValues(SND.ac.currentTime);SND.master.gain.setValueAtTime(SND.vol,SND.ac.currentTime)}catch(e){}}}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SND.ac){try{SND.ac.resume()}catch(e){}unlockAudio()}if(document.visibilityState==='visible'&&SND.k&&!SND.wl){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>SND.wl=w).catch(()=>{})}catch(e){}}});
 
+/* ---------- embarazo ---------- */
+const WK={4:['🌱','una semilla de amapola','1 mm','','Se implanta en el útero y empieza a formarse la placenta.','Puede que aún no notes nada; la prueba ya puede dar positivo.'],
+5:['🌱','una semilla de sésamo','2 mm','','Empiezan a formarse el corazón y el tubo neural (cerebro y médula).','Cansancio, pecho sensible y más ganas de orinar.'],
+6:['🫘','una lenteja','5 mm','','El corazón empieza a latir y salen los esbozos de brazos y piernas.','Pueden empezar las náuseas: comer poco y a menudo ayuda.'],
+7:['🫐','un arándano','1 cm','','El cerebro crece muy rápido; manos y pies son como paletas.','Náuseas y cansancio en su punto: descansa todo lo que puedas.'],
+8:['🍇','una frambuesa','1,6 cm','1 g','Se empiezan a separar los dedos y ya se mueve, aunque no se nota.','Suele tocar la primera visita con la matrona y la analítica.'],
+9:['🍒','una cereza','2,3 cm','2 g','Ya tiene todos los órganos esbozados.','El útero crece y la ropa empieza a apretar.'],
+10:['🍓','una fresa','3 cm','4 g','Ya es un feto: se forman las uñas y los dientes bajo las encías.','Si vomitas todo y no retienes líquidos, consúltalo.'],
+11:['🍋‍🟩','una lima','4 cm','7 g','Abre y cierra las manos y traga líquido amniótico.','Se acerca la ecografía del primer trimestre (11–14).'],
+12:['🍋','un limón','5,5 cm','14 g','Tiene reflejos: si le rozan, se mueve.','Muchas notan menos náuseas a partir de ahora.'],
+13:['🍑','un melocotón','7,5 cm','23 g','Se le forman las huellas dactilares.','Termina el primer trimestre.'],
+14:['🍑','una nectarina','8,5 cm','45 g','Hace muecas y puede chuparse el dedo.','Empieza el 2.º trimestre, para muchas el más llevadero.'],
+15:['🍎','una manzana','10 cm','70 g','Nota la luz a través de los párpados cerrados.','Congestión nasal o encías que sangran: es habitual.'],
+16:['🥑','un aguacate','11,5 cm','100 g','Se fortalecen músculos y huesos; mueve mucho los brazos.','Algunas notan como burbujitas: sus primeros movimientos.'],
+17:['🍐','una pera','13 cm','140 g','Empieza a acumular grasa bajo la piel.','Mejor dormir de lado; una almohada entre las piernas ayuda.'],
+18:['🫑','un pimiento','14 cm','190 g','Ya oye: empieza a distinguir vuestras voces.','En el primer embarazo, los movimientos se suelen notar entre la 18 y la 22.'],
+19:['🥭','un mango','15 cm','240 g','Su piel se cubre de vérnix, una capa que la protege.','Si te mareas al levantarte, hazlo despacio.'],
+20:['🍌','un plátano','25 cm (de cabeza a pies)','300 g','¡Mitad del camino! En la ecografía se ve casi todo.','Ecografía morfológica (18–22).'],
+21:['🥕','una zanahoria','27 cm','360 g','Traga más y su intestino empieza a trabajar.','La tripa ya se nota: cuidado con la espalda al cargar peso.'],
+22:['🍈','una papaya','28 cm','430 g','Ya tiene cejas y pestañas.','La piel tira: hidratarla da alivio.'],
+23:['🍊','un pomelo','29 cm','500 g','Se mece con tus movimientos al caminar.','Pies hinchados: ratos con las piernas en alto.'],
+24:['🌽','una mazorca de maíz','30 cm','600 g','Los pulmones se preparan para respirar.','Suele tocar el test de O’Sullivan (24–28).'],
+25:['🥦','una coliflor','34 cm','660 g','Reacciona a vuestras voces y al tacto en la tripa.','Aita ya puede notar las patadas con la mano.'],
+26:['🥬','una lechuga','35 cm','760 g','Empieza a abrir los ojos.','Ardor de estómago: comidas pequeñas y no tumbarse justo después.'],
+27:['🥬','una col','36 cm','875 g','Tiene ratos de sueño y de vigilia.','Desde la semana 27 se recomienda la vacuna de la tosferina.'],
+28:['🍆','una berenjena','37,5 cm','1 kg','Parpadea y tiene fase de sueño REM.','Empieza el 3.er trimestre: más cansancio y menos espacio.'],
+29:['🎃','una calabaza pequeña','38,5 cm','1,15 kg','Sus huesos se endurecen.','Fíjate en sus movimientos durante el día: conocerás su ritmo.'],
+30:['🥒','un pepino grande','40 cm','1,3 kg','Su cerebro crece muy deprisa.','Si notas que se mueve claramente menos de lo normal, llama ese mismo día.'],
+31:['🥥','un coco','41 cm','1,5 kg','Gira la cabeza de lado a lado.','Pueden aparecer contracciones sueltas y sin dolor (Braxton Hicks).'],
+32:['🍍','una piña pequeña','42,5 cm','1,7 kg','Practica la respiración; ya tiene las uñas completas.','Ecografía del tercer trimestre (32–36).'],
+33:['🍍','una piña','44 cm','1,9 kg','Recibe anticuerpos de Ama que le protegerán al nacer.','Buen momento para preparar la bolsa del hospital.'],
+34:['🍈','un melón','45 cm','2,1 kg','Sus pulmones y su cerebro siguen madurando.','Preparad la silla del coche y aprended a ponerla.'],
+35:['🍈','un melón grande','46 cm','2,4 kg','Gana unos 200 g por semana.','Suele tocar el exudado del estreptococo (35–37).'],
+36:['🥬','una lechuga romana','47,5 cm','2,6 kg','Muchos ya están cabeza abajo.','Repasad con la matrona cuándo ir al hospital.'],
+37:['🥬','una acelga','48,5 cm','2,9 kg','Desde ahora se considera a término.','Bolsa lista y plan para llegar al hospital.'],
+38:['🥬','un puerro','50 cm','3,1 kg','Sus pulmones están listos.','Descansa y camina si te apetece.'],
+39:['🍉','una sandía pequeña','50,5 cm','3,3 kg','Sigue ganando grasa para mantener el calor.','Perder el tapón mucoso es normal y no significa parto inmediato.'],
+40:['🎃','una calabaza','51 cm','3,4 kg','¡Fecha probable de parto! Pocos nacen justo ese día.','Suelen empezar los controles (monitores).'],
+41:['🍉','una sandía','51,5 cm','3,6 kg','Está listo; la placenta le sigue cuidando.','Pasarse de fecha es normal; el equipo os dirá si conviene inducir.']};
+WK[42]=WK[41];
+const PCHK=[[8,12,'🩺','Primera visita con la matrona y analítica'],[11,14,'🖥️','Ecografía del primer trimestre (y cribado)'],[18,22,'🖥️','Ecografía morfológica (la de la semana 20)'],[24,28,'🧪','Test de O’Sullivan (azúcar) y analítica'],[27,36,'💉','Vacuna de la tosferina (cuanto antes desde la 27)'],[32,36,'🖥️','Ecografía del tercer trimestre'],[35,37,'🧪','Exudado del estreptococo'],[40,41,'📈','Monitores y control de fecha']];
+const pregDays=()=>{if(!group||!group.fpp)return null;return 280-Math.round((new Date(group.fpp+'T12:00')-new Date(ymd(new Date())+'T12:00'))/864e5)};
+const wkDate=w=>{const d=new Date(group.fpp+'T12:00');d.setDate(d.getDate()-280+w*7);return d};
+const fmtD=d=>d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+function pregSub(){const n=pregDays();if(n===null)return 'Embarazo';if(n<0)return 'Embarazo';const w=Math.floor(n/7),d=n%7;return `Semana ${w}${d?' + '+d:''} · ${w<14?'1.er':w<28?'2.º':'3.er'} trimestre`}
+function wkCard(w,cur){const x=WK[Math.min(42,Math.max(4,w))];return `<section class="card${cur?' pcur':''}" id="wk${w}"><div class="row" style="align-items:center"><span style="font-size:46px;line-height:1;flex:0 0 auto">${x[0]}</span><span style="flex:1"><b class="disp" style="font-size:22px">Semana ${w}</b><span class="mut" style="display:block">Como ${x[1]} · ${x[2]}${x[3]?' · '+x[3]:''}</span></span></div>
+  <p style="margin:10px 0 0"><b>👶 Bebé:</b> ${x[4]}</p><p style="margin:6px 0 0"><b>🤰 Ama:</b> ${x[5]}</p>${group.fpp?`<p class="mut" style="margin:6px 0 0">Del ${fmtD(wkDate(w))} al ${fmtD(new Date(wkDate(w).getTime()+6*864e5))}</p>`:''}</section>`}
+const PURG=`<details class="card" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:700;min-height:36px">🚨 Cuándo llamar o ir a urgencias</summary><ul style="margin:6px 0 0;padding-inline-start:18px"><li>Sangrado vaginal.</li><li>Rompes aguas (líquido que no para), sobre todo si es verde o marrón.</li><li>Notas que se mueve mucho menos de lo normal (desde la semana 24–28).</li><li>Dolor fuerte de tripa o contracciones regulares antes de la semana 37.</li><li>Dolor de cabeza fuerte, ver luces o borroso, o hinchazón brusca de cara y manos.</li><li>Fiebre de 38 °C o más.</li></ul><p class="mut" style="margin:6px 0 0">Ante cualquier duda, llama a tu matrona o al hospital. Si es urgente, al 112.</p></details>`;
+function pregHome(){
+  const n=pregDays();
+  if(n===null)return `<button class="note" data-gset style="display:block;width:100%;text-align:start;margin-top:14px;border:0">📅 Toca aquí para poner la <b>fecha probable de parto</b> (o el primer día de la última regla) y ver en qué semana estáis.</button>`;
+  const w=Math.floor(n/7),d=n%7,left=280-n,pct=Math.max(0,Math.min(100,n/280*100));
+  const A=Object.values(apts).filter(a=>!a.done&&a.d>=ymd(new Date())).sort((a,b)=>a.d.localeCompare(b.d))[0],dNext=A?Math.round((new Date(A.d+'T12:00')-new Date(ymd(new Date())+'T12:00'))/864e5):99;
+  const falt=Object.values(shop).filter(x=>x.st!=='ok').length;
+  return `${A&&dNext<=7?`<button class="note" data-tt="salud" style="display:block;width:100%;text-align:start;margin-top:14px;border:0">🩺 ${esc(A.txt||'Cita')} · ${dNext===0?'hoy':dNext===1?'mañana':'en '+dNext+' días'}</button>`:''}
+  <section class="card pbig"><div class="row" style="align-items:center"><span style="font-size:64px;line-height:1;flex:0 0 auto">${WK[Math.min(42,Math.max(4,w))][0]}</span><span style="flex:1"><span class="mut">Estáis de</span><b class="disp" style="display:block;font-size:34px;line-height:1.05">${w} sem${d?` <span style="font-size:22px">+ ${d} ${d===1?'día':'días'}</span>`:''}</b><span class="mut">${w<14?'Primer':w<28?'Segundo':'Tercer'} trimestre</span></span></div>
+   <div class="pbar"><i style="width:${pct}%"></i></div>
+   <div class="row" style="justify-content:space-between;margin-top:6px"><span class="mut">Semana 0</span><span class="mut">FPP ${fmtD(new Date(group.fpp+'T12:00'))}</span></div>
+   <p style="margin:10px 0 0;font-size:17px">${left>0?`Faltan <b>${left} días</b> (unas ${Math.floor(left/7)} semanas${left%7?' y '+(left%7)+' d':''})`:left===0?'<b>¡Hoy es la fecha probable de parto!</b>':`Habéis pasado la fecha probable <b>${-left} ${left===-1?'día':'días'}</b>. Es normal hasta la semana 42: seguid lo que os indique el equipo.`}</p></section>
+  ${w>=4?wkCard(w,false).replace('<section class="card"','<section class="card" data-tt="emb" style="cursor:pointer"'):`<section class="card"><p style="margin:0">Las primeras semanas casi no hay cambios visibles. A partir de la semana 4 verás aquí cómo va creciendo.</p></section>`}
+  <div class="folders">
+   <button class="fold f3" data-tt="emb"><span>🤰</span><b>Semana a semana</b><i>Cómo crece y qué notas tú</i></button>
+   <button class="fold f2" data-tt="salud"><span>🩺</span><b>Citas</b><i>Ecografías, analíticas y vacunas</i></button>
+   <button class="fold f4" data-tt="casa"><span>🏠</span><b>Casa</b><i>Lista de cosas y bolsa del hospital${falt?` · <u>${falt} por conseguir</u>`:''}</i></button>
+   <button class="fold f1" data-born><span>👶</span><b>¡Ha nacido!</b><i>Cambiar a modo bebé</i></button>
+  </div>
+  ${PURG}
+  ${!CLOUD&&!hideShareTip()?`<button class="note" data-gset="share" style="display:block;width:100%;text-align:start;margin-top:14px;border:0">👨‍👩‍👧 <b>¿Lo seguís los dos?</b> Compártelo con Ama o Aita y veréis lo mismo en los dos móviles.</button>`:''}
+  <p class="mut" style="text-align:center;margin:16px 0 0">Información orientativa: cada embarazo es distinto. Sigue lo que te indiquen tu matrona y tu médico.</p>`;
+}
+function embView(){const n=pregDays();if(n===null)return pregHome();const cw=Math.floor(n/7);let h='';for(let w=4;w<=41;w++)h+=wkCard(w,w===cw);setTimeout(()=>{const el=$('#wk'+cw);el&&el.scrollIntoView({block:'start'})},50);return h+PURG}
+function pregCitasCard(){const n=pregDays();if(n===null)return '';const cw=n/7;
+  return `<section class="card"><h3>📅 Lo que suele tocar</h3><p class="mut" style="margin:4px 0 8px">Según la fecha de parto. Cambia según el hospital y la comunidad: apunta las citas como te las den.</p>
+  ${PCHK.map(([a,b,i,t])=>{const done=cw>b+1,now=cw>=a&&cw<=b+1;return `<div class="hrow" style="${done?'opacity:.5':''}"><span class="aic">${i}</span><span style="flex:1"><b>${t}</b><span class="mut" style="display:block">Semanas ${a}–${b} · ${fmtD(wkDate(a))} – ${fmtD(new Date(wkDate(b).getTime()+6*864e5))}${now?' · <b style="color:var(--acc)">ahora</b>':''}</span></span>${done?'':`<button class="ghost" data-pcita="${a}|${esc(t)}" style="flex:0 0 auto;min-height:38px">＋ Cita</button>`}</div>`}).join('')}
+  <p class="mut" style="margin:6px 0 0">La vacuna de la gripe (y otras que te indiquen) se pone en temporada, en cualquier semana.</p></section>`}
+function bornSheet(){openSheet(`<div class="grab"></div><h3>👶 ¡Ha nacido!</h3><p class="mut" style="margin:4px 0 0">¡Zorionak! Txiki pasa a modo bebé: tomas, pañales, sueño… Lo del embarazo se queda guardado.</p>
+  <div class="lbl">Nombre</div><input id="bnm" maxlength="20" value="${esc(group.name==='Bebé'?'':group.name)}" placeholder="Nombre del bebé">
+  <div class="lbl">Fecha de nacimiento</div><input id="bbd" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}">
+  <div class="row"><label class="fl">Peso al nacer (kg, opcional)<input id="bkg" type="number" inputmode="decimal" step="0.01" min="0.5" max="7"></label><label class="fl">Talla (cm, opcional)<input id="bcm" type="number" inputmode="decimal" step="0.1" min="25" max="65"></label></div>
+  <button class="btn" data-saveborn style="width:100%;margin-top:14px">👶 ¡Empezar!</button><button class="ghost" data-close style="width:100%;margin-top:8px">Todavía no</button>`)}
+
 function addSheet(t,e){
   const now=hhmm(Date.now()),edit=!!e;
   if(t==='diaper'){openSheet(`<div class="grab"></div><h3>${edit?'Editar pañal':'Pañal'}</h3><div class="opts" style="margin-top:10px">${[['pis','💧','Pis'],['caca','💩','Caca'],['ambos','💧💩','Los dos']].map(([k,i,n])=>`<button data-dt="${k}" aria-pressed="${e&&e.dt===k}"><span>${i}</span>${n}</button>`).join('')}</div>
@@ -728,7 +814,10 @@ function groupSheet(focus){
     <p class="mut" id="jmsg" style="margin:6px 0 0">${Object.keys(evs).length?'Ojo: lo que hayas apuntado en este móvil no se junta; pasarás a ver lo del otro móvil (lo tuyo queda guardado aquí).':'Pasarás a ver y apuntar lo mismo que el otro móvil.'}</p></details>
    ${!hideShareTip()?`<button class="ghost" data-noshare style="width:100%;margin-top:8px;min-height:40px">Ahora no (quitar el aviso del inicio)</button>`:''}`;
   openSheet(`<div class="grab"></div><h3>Ajustes</h3>
-  <div class="lbl">Bebé</div><div class="row"><input id="sbn" value="${esc(group.name)}" maxlength="20"><input id="sbb" type="date" value="${esc(group.birth||'')}"></div><button class="ghost" data-savebaby style="width:100%;margin-top:8px">Guardar datos del bebé</button>
+  <div class="lbl">Bebé</div><input id="sbn" value="${esc(group.name)}" maxlength="20" placeholder="Nombre (o «Bebé» si aún no lo sabéis)">
+  <div class="chips" style="margin-top:8px"><button class="fc" data-pmode="preg" aria-pressed="${!!group.preg}">🤰 Aún no ha nacido</button><button class="fc" data-pmode="born" aria-pressed="${!group.preg}">👶 Ya ha nacido</button></div>
+  <div id="pregbox" ${group.preg?'':'hidden'}><label class="fl" style="margin-top:8px">Fecha probable de parto<input id="sfpp" type="date" value="${esc(group.fpp||'')}"></label><label class="fl" style="margin-top:8px">O el primer día de la última regla<input id="sfur" type="date"></label><p class="mut" style="margin:4px 0 0">Si pones la regla, Txiki calcula la fecha (+280 días). Si la ecografía os dio otra fecha, usad la de la ecografía.</p></div>
+  <div id="bornbox" ${group.preg?'hidden':''}><label class="fl" style="margin-top:8px">Fecha de nacimiento<input id="sbb" type="date" value="${esc(group.birth||'')}"></label></div><button class="ghost" data-savebaby style="width:100%;margin-top:8px">Guardar datos del bebé</button>
   ${share}
   <div class="lbl">Copia de seguridad</div><p class="mut" style="margin:0 0 6px">${CLOUD?'Está en la nube y en los móviles. Aun así, puedes guardar una copia en un archivo.':'Todo se guarda en este móvil. Haz una copia de vez en cuando por si cambias de móvil o borras la app.'}</p>
   <div class="row"><button class="ghost" data-export>Guardar copia</button>${CLOUD?'':`<label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;font-weight:500">Recuperar copia<input type="file" id="imp" accept="application/json,.json" hidden></label>`}</div>
@@ -821,6 +910,13 @@ document.addEventListener('click',async ev=>{
   if(d.savepump!==undefined){const ml=parseInt($('#eml').value,10);if(!(ml>0)){toast('Pon los ml');return}const old=evs[d.savepump],p2={ml,side:selVal('data-side')||'A',at:atFrom($('#et').value,old&&old.at)};if(d.savepump)await patchEv(d.savepump,p2);else await putEv({id:rid(),t:'pump',by:me,...p2});closeSheet();toast('🥛 Apuntado');return}
   if(d.ped!==undefined){pedSheet();return}
   if(d.sounds!==undefined){soundsSheet();return}
+  if(d.born!==undefined){bornSheet();return}
+  if(d.saveborn!==undefined){const nm=$('#bnm').value.trim()||group.name,bd=$('#bbd').value||ymd(new Date()),kg=parseFloat($('#bkg').value),cm=parseFloat($('#bcm').value);
+    try{await updateDoc(D('txg',gid),{preg:false,birth:bd,name:nm});await setDoc(D('users',me,'txgroups',gid),{id:gid,name:nm,code:group.code||''});if(kg>0||cm>0){const id=rid();await setDoc(D('txg',gid,'gr',id),{id,d:bd,kg:kg>0?kg:null,cm:cm>0?cm:null,hd:null})}}catch(e){toast('No se pudo guardar');return}
+    closeSheet();ttab='home';toast('👶 ¡Zorionak!');return}
+  if(d.pcita){const [w,t]=d.pcita.split('|');ttab='salud';renderGroup();setTimeout(()=>{const a=$('#ad'),x=$('#at');if(a){const dt=wkDate(+w);a.value=ymd(dt.getTime()<Date.now()?new Date():dt)}if(x){x.value=t;x.focus()}},60);return}
+  if(d.bolsa!==undefined){try{for(const n of BOLSA){const id=rid();await setDoc(D('txg',gid,'shop',id),{id,n,st:'nada'})}}catch(e){toast('No se pudo guardar');return}toast('🎒 Añadido a la lista');return}
+  if(d.pmode){$$('[data-pmode]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#pregbox').hidden=d.pmode!=='preg';$('#bornbox').hidden=d.pmode==='preg';return}
   if(d.snd){if(SND.k===d.snd)sndStop();else sndStart(d.snd);paintSounds();return}
   if(d.sndstop!==undefined){sndStop();return}
   if(d.sndmin!==undefined){SND.min=+d.sndmin;sndSave();if(SND.k){clearTimeout(SND.timer);SND.end=SND.min?Date.now()+SND.min*60000:0;if(SND.min)SND.timer=setTimeout(()=>sndStop(true),SND.min*60000);sndBar()}else paintSounds();return}
@@ -885,7 +981,7 @@ document.addEventListener('click',async ev=>{
     try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Txiki'});return}}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Copia descargada');return}
   if(d.invite!==undefined){shareText(`👶 Únete a ${group.name} en Txiki para apuntar juntos tomas, pañales y sueño.\n1. Abre la app y añádela a la pantalla de inicio.\n2. Toca ⋯ → «Me han pasado un código».\nCódigo: ${group.code}`,appUrl());return}
-  if(d.savebaby!==undefined){const n=$('#sbn').value.trim();if(!n)return;try{await updateDoc(D('txg',gid),{name:n,birth:$('#sbb').value||''});await setDoc(D('users',me,'txgroups',gid),{id:gid,name:n,code:group.code});toast('Guardado')}catch(e){toast('No se pudo guardar')}return}
+  if(d.savebaby!==undefined){const n=$('#sbn').value.trim();if(!n)return;try{await updateDoc(D('txg',gid),{name:n,birth:$('#sbb').value||'',preg:selVal('data-pmode')==='preg',fpp:(()=>{const fu=$('#sfur').value;if(fu){const x=new Date(fu+'T12:00');x.setDate(x.getDate()+280);return ymd(x)}return $('#sfpp').value||group.fpp||''})()});await setDoc(D('users',me,'txgroups',gid),{id:gid,name:n,code:group.code});toast('Guardado')}catch(e){toast('No se pudo guardar')}return}
   if(d.expel){try{await deleteDoc(D('txg',gid,'members',d.expel));toast('Quitado')}catch(e){toast('No se pudo')}groupSheet();return}
   if(d.leave!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='¿Seguro?';return}try{await deleteDoc(D('txg',gid,'members',me));await deleteDoc(D('users',me,'txgroups',gid))}catch(e){}closeSheet();groups=groups.filter(g=>g.id!==gid);location.hash='';return}
   if(d.delgroup!==undefined){if(d.sure!=='1'){d.sure='1';b.textContent='Se borra todo y no se puede recuperar. Toca otra vez';return}
